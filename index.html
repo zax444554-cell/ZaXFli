@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>AETHER-CAD v1.0 // Термінал Формул</title>
+<title>AETHER-CAD v1.1 // Термінал Формул</title>
 <style>
   :root {
     --bg: #070a10;
@@ -34,7 +34,7 @@
   .controls-top { display: flex; gap: 6px; align-items: center; }
   input {
     background: #05070c; border: 1px solid var(--border); color: var(--accent);
-    padding: 6px 8px; border-radius: 4px; font-family: inherit; font-size: 13px; width: 125px;
+    padding: 6px 8px; border-radius: 4px; font-family: inherit; font-size: 13px; width: 115px;
     user-select: text; -webkit-user-select: text;
   }
   input:focus { outline: none; border-color: var(--accent); }
@@ -90,9 +90,8 @@
   .rune-btn .r-name { font-weight: bold; font-size: 12px; }
   .rune-btn .r-cost { font-size: 10px; color: var(--muted); }
 
-  /* Modals */
   .modal-bg {
-    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8);
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85);
     display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px;
   }
   .modal-bg.open { display: flex; }
@@ -122,12 +121,12 @@
 
 <header>
   <div class="brand">
-    <span>AETHER-CAD v1.0</span>
-    <span class="gm-badge" id="gmBadge">GM MODE</span>
+    <span>AETHER-CAD v1.1</span>
+    <span class="gm-badge" id="gmBadge">GM</span>
   </div>
   <div class="controls-top">
-    <button id="soundBtn" title="Звук терміналу">🔇</button>
-    <input type="text" id="codeInput" placeholder="Код руни..." autocomplete="off">
+    <button id="soundBtn" title="Увімкнути/вимкнути звук">🔇 ЗВУК</button>
+    <input type="text" id="codeInput" placeholder="Код (1234=ГМ)" autocomplete="off">
     <button class="primary" id="scanBtn">СКАН</button>
   </div>
 </header>
@@ -169,7 +168,6 @@
   </div>
 </footer>
 
-<!-- Modal: Blueprints -->
 <div class="modal-bg" id="blueprintsModal">
   <div class="modal">
     <div class="modal-head">
@@ -179,14 +177,13 @@
     <div class="modal-body">
       <div style="display:flex; gap:6px;">
         <input type="text" id="saveNameInput" placeholder="Назва сувою..." style="flex:1;">
-        <button class="primary" id="saveBlueprintBtn">ЗБЕРЕГТИ ПОТОЧНУ</button>
+        <button class="primary" id="saveBlueprintBtn">ЗБЕРЕГТИ</button>
       </div>
       <div id="savedList" style="display:flex; flex-direction:column; gap:6px;"></div>
     </div>
   </div>
 </div>
 
-<!-- Modal: GM Decoder -->
 <div class="modal-bg" id="gmModal">
   <div class="modal">
     <div class="modal-head">
@@ -202,46 +199,33 @@
 </div>
 
 <script>
-// ================= НАЛАШТУВАННЯ БАЗИ РУН ТА ПАРОЛЯ =================
-const GM_PASSWORD = "GM2012"; // Пароль для входу в режим Майстра
+const GM_PASSWORD = "1234"; // Пароль Майстра
 
-// Категорії для прихованої перевірки сумісності (гравець цього не бачить!)
-// group: 'prime' (основа), 'energy' (енергія/поле), 'complex' (складна), 'derived' (похідна), 'secret' (секретна)
 const RUNES_DB = [
-  // Першооснови (15 мани)
-  { id: 'fire',  code: 'IGNIS-01', name: 'Вогонь',  cost: 15, color: '#ff5722', group: 'prime',   parent: 'fire',  dmg: '1d6 вогню' },
-  { id: 'water', code: 'AQUA-02',  name: 'Вода',    cost: 15, color: '#00bcd4', group: 'prime',   parent: 'water', dmg: '1d4 дроблення' },
-  { id: 'earth', code: 'TERRA-03', name: 'Земля',   cost: 15, color: '#8d6e63', group: 'prime',   parent: 'earth', dmg: '1d6 дроблення' },
-
-  // Похідні (5 мани)
-  { id: 'heat',  code: 'THERM-11', name: 'Тепло',   cost: 5,  color: '#ff9800', group: 'derived', parent: 'fire',  dmg: '+2 вогню' },
-  { id: 'cold',  code: 'CRYO-12',  name: 'Холод',   cost: 5,  color: '#80deea', group: 'derived', parent: 'water', dmg: '1d4 холоду' },
-  { id: 'press', code: 'BARO-13',  name: 'Тиск',    cost: 5,  color: '#b0bec5', group: 'derived', parent: 'air',   dmg: 'відштовхування' },
-  { id: 'spark', code: 'VOLT-14',  name: 'Іскра',   cost: 5,  color: '#ffee58', group: 'derived', parent: 'elec',  dmg: '1d4 блискавки' },
-
-  // Фундаментальні взаємодії (20 мани)
-  { id: 'air',   code: 'AERO-21',  name: 'Повітря', cost: 20, color: '#cfd8dc', group: 'energy',  parent: 'air',   dmg: 'радіус +2м' },
-{ id: 'elec',  code: 'ELEC-22',  name: 'Електро', cost: 20, color: '#ffea00', group: 'energy',  parent: 'elec',  dmg: '1d8 блискавки' },
-{ id: 'light', code: 'LUX-23',   name: 'Світло',  cost: 20, color: '#ffffff', group: 'energy',  parent: 'light', dmg: 'осліплення' },
-{ id: 'void',  code: 'VOID-24',  name: 'Войд',    cost: 25, color: '#9c27b0', group: 'secret',  parent: 'void',  dmg: '1d10 некро/анігіляція' },
-// Складні системи (30 мани)
-{ id: 'metal', code: 'FERR-31',  name: 'Метал',   cost: 30, color: '#78909c', group: 'complex', parent: 'earth', dmg: '1d8 пробиття' },
-{ id: 'bio',   code: 'VITA-32',  name: 'Органіка',cost: 30, color: '#4caf50', group: 'complex', parent: 'bio',   dmg: 'лікування/отрута 1d6' },
-{ id: 'sound', code: 'SONO-33',  name: 'Звук',    cost: 30, color: '#26a69a', group: 'complex', parent: 'air',   dmg: '1d6 звуку' },
-{ id: 'vect',  code: 'VECT-34',  name: 'Вектор',  cost: 30, color: '#42a5f5', group: 'complex', parent: 'vect',  dmg: 'дальність +15м' },
-// Секретні / Аномальні (80 мани)
-{ id: 'ether', code: 'AETH-99',  name: 'Ефір',    cost: 60, color: '#00f0ff', group: 'secret',  parent: 'ether', dmg: 'стабілізатор' },
-{ id: 'grav',  code: 'GRAV-98',  name: 'Гравітація',cost: 90,color: '#673ab7', group: 'secret',  parent: 'grav',  dmg: '2d8 силового' }
+  { id: 'fire',  code: 'IGNIS-01', name: 'Вогонь',     cost: 15, color: '#ff5722', group: 'prime',   parent: 'fire',  dmg: '1d6 вогню' },
+  { id: 'water', code: 'AQUA-02',  name: 'Вода',       cost: 15, color: '#00bcd4', group: 'prime',   parent: 'water', dmg: '1d4 дроблення' },
+  { id: 'earth', code: 'TERRA-03', name: 'Земля',      cost: 15, color: '#8d6e63', group: 'prime',   parent: 'earth', dmg: '1d6 дроблення' },
+  { id: 'heat',  code: 'THERM-11', name: 'Тепло',      cost: 5,  color: '#ff9800', group: 'derived', parent: 'fire',  dmg: '+2 вогню' },
+  { id: 'cold',  code: 'CRYO-12',  name: 'Холод',      cost: 5,  color: '#80deea', group: 'derived', parent: 'water', dmg: '1d4 холоду' },
+  { id: 'press', code: 'BARO-13',  name: 'Тиск',       cost: 5,  color: '#b0bec5', group: 'derived', parent: 'air',   dmg: 'відштовхування' },
+  { id: 'spark', code: 'VOLT-14',  name: 'Іскра',      cost: 5,  color: '#ffee58', group: 'derived', parent: 'elec',  dmg: '1d4 блискавки' },
+  { id: 'air',   code: 'AERO-21',  name: 'Повітря',    cost: 20, color: '#cfd8dc', group: 'energy',  parent: 'air',   dmg: 'радіус +2м' },
+  { id: 'elec',  code: 'ELEC-22',  name: 'Електро',    cost: 20, color: '#ffea00', group: 'energy',  parent: 'elec',  dmg: '1d8 блискавки' },
+  { id: 'light', code: 'LUX-23',   name: 'Світло',     cost: 20, color: '#ffffff', group: 'energy',  parent: 'light', dmg: 'осліплення' },
+  { id: 'void',  code: 'VOID-24',  name: 'Войд',       cost: 25, color: '#9c27b0', group: 'secret',  parent: 'void',  dmg: '1d10 анігіляція' },
+{ id: 'metal', code: 'FERR-31',  name: 'Метал',      cost: 30, color: '#78909c', group: 'complex', parent: 'earth', dmg: '1d8 пробиття' },
+{ id: 'bio',   code: 'VITA-32',  name: 'Органіка',   cost: 30, color: '#4caf50', group: 'complex', parent: 'bio',   dmg: 'біо-вплив 1d6' },
+{ id: 'sound', code: 'SONO-33',  name: 'Звук',       cost: 30, color: '#26a69a', group: 'complex', parent: 'air',   dmg: '1d6 звуку' },
+{ id: 'vect',  code: 'VECT-34',  name: 'Вектор',     cost: 30, color: '#42a5f5', group: 'complex', parent: 'vect',  dmg: 'дальність +15м' },
+{ id: 'ether', code: 'AETH-99',  name: 'Ефір',       cost: 60, color: '#00f0ff', group: 'secret',  parent: 'ether', dmg: 'стабілізатор' },
+{ id: 'grav',  code: 'GRAV-98',  name: 'Гравітація', cost: 90, color: '#673ab7', group: 'secret',  parent: 'grav',  dmg: '2d8 силового' }
 ];
-// ================= СТАН ДОДАТКУ =================
 let unlockedIds = JSON.parse(localStorage.getItem('aether_unlocked') || '[]');
 let isGM = false;
-let nodes = []; // { id, runeId, x, y }
-let links = []; // { from, to, type: 1|2|3 }
+let nodes = [];
+let links = [];
 let currentTool = 'move';
 let linkStartNode = null;
-let selectedNode = null;
-// Камера
 let cam = { x: 0, y: 0, zoom: 1 };
 let isPanning = false;
 let panStart = { x: 0, y: 0 };
@@ -249,14 +233,47 @@ let draggingNode = null;
 let dragOffset = { x: 0, y: 0 };
 let initialPinchDist = null;
 let initialZoom = 1;
-// ================= ЗВУКОВИЙ СИНТЕЗАТОР =================
+// ================= КОСМІЧНИЙ АМБІЄНТ ТА ЗВУКИ =================
 let audioCtx = null;
 let soundEnabled = false;
-let humOsc = null;
+let ambientNodes = [];
 function initAudio() {
-if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+if (!audioCtx) {
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+audioCtx = new AudioContext();
 }
-function playBeep(freq = 440, type = 'sine', dur = 0.08, vol = 0.08) {
+if (audioCtx.state === 'suspended') {
+audioCtx.resume();
+}
+}
+function startAmbient() {
+initAudio();
+stopAmbient();
+// М'який глибокий акорд (D2 + A2) через lowpass-фільтр
+const freqs = [73.42, 110.00];
+const filter = audioCtx.createBiquadFilter();
+filter.type = 'lowpass';
+filter.frequency.value = 180;
+const masterGain = audioCtx.createGain();
+masterGain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+masterGain.gain.exponentialRampToValueAtTime(0.06, audioCtx.currentTime + 1.5);
+filter.connect(masterGain);
+masterGain.connect(audioCtx.destination);
+freqs.forEach(f => {
+const osc = audioCtx.createOscillator();
+osc.type = 'sine';
+osc.frequency.value = f;
+osc.connect(filter);
+osc.start();
+ambientNodes.push(osc);
+});
+ambientNodes.push(masterGain);
+}
+function stopAmbient() {
+ambientNodes.forEach(n => { try { if (n.stop) n.stop(); n.disconnect(); } catch(e){} });
+ambientNodes = [];
+}
+function playBeep(freq = 440, type = 'sine', dur = 0.1, vol = 0.08) {
 if (!soundEnabled) return;
 initAudio();
 const osc = audioCtx.createOscillator();
@@ -271,24 +288,18 @@ osc.start(); osc.stop(audioCtx.currentTime + dur);
 document.getElementById('soundBtn').onclick = () => {
 soundEnabled = !soundEnabled;
 const btn = document.getElementById('soundBtn');
-btn.textContent = soundEnabled ? '🔊' : '🔇';
 if (soundEnabled) {
-initAudio();
-playBeep(520, 'triangle', 0.12);
-if (!humOsc) {
-humOsc = audioCtx.createOscillator();
-const g = audioCtx.createGain();
-humOsc.type = 'sawtooth';
-humOsc.frequency.value = 55;
-g.gain.value = 0.015;
-humOsc.connect(g); g.connect(audioCtx.destination);
-humOsc.start();
-}
-} else if (humOsc) {
-humOsc.stop(); humOsc = null;
+btn.textContent = '🔊 ЗВУК';
+btn.classList.add('primary');
+startAmbient();
+playBeep(587.33, 'sine', 0.15, 0.1);
+} else {
+btn.textContent = '🔇 ЗВУК';
+btn.classList.remove('primary');
+stopAmbient();
 }
 };
-// ================= ІНТЕРФЕЙС ТА ВІДКРИТТЯ РУН =================
+// ================= ІНТЕРФЕЙС ТА СКАНУВАННЯ =================
 function showToast(msg, color = 'var(--accent)') {
 const t = document.getElementById('toast');
 t.textContent = msg;
@@ -296,7 +307,7 @@ t.style.borderColor = color;
 t.style.color = color;
 t.classList.add('show');
 clearTimeout(t._timer);
-t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+t._timer = setTimeout(() => t.classList.remove('show'), 2800);
 }
 function renderPalette() {
 const pal = document.getElementById('runesPalette');
@@ -315,7 +326,7 @@ btn.onclick = () => addNode(r.id);
 pal.appendChild(btn);
 });
 }
-document.getElementById('scanBtn').onclick = () => {
+function scanCode() {
 const val = document.getElementById('codeInput').value.trim().toUpperCase();
 document.getElementById('codeInput').value = '';
 if (!val) return;
@@ -324,8 +335,8 @@ isGM = true;
 document.getElementById('gmBadge').style.display = 'inline-block';
 document.getElementById('gmDecoderBtn').style.display = 'inline-block';
 renderPalette();
-playBeep(880, 'square', 0.2);
-showToast('ДОСТУП МАЙСТРА ПІДТВЕРДЖЕНО. УСІ РУНИ ВІДКРИТО.', 'var(--danger)');
+playBeep(880, 'triangle', 0.25, 0.12);
+showToast('РЕЖИМ МАЙСТРА АКТИВОВАНО. УСІ РУНИ ВІДКРИТО.', 'var(--danger)');
 return;
 }
 const found = RUNES_DB.find(r => r.code === val);
@@ -334,17 +345,21 @@ if (!unlockedIds.includes(found.id)) {
 unlockedIds.push(found.id);
 localStorage.setItem('aether_unlocked', JSON.stringify(unlockedIds));
 renderPalette();
-playBeep(660, 'sine', 0.15);
+playBeep(660, 'sine', 0.18, 0.1);
 showToast(ВИЯВЛЕНО ЕЛЕМЕНТ: ${found.name.toUpperCase()} (${found.cost} мани), found.color);
 } else {
-showToast(Елемент "${found.name}" вже є у базі.);
+showToast(Елемент "${found.name}" вже відкрито.);
 }
 } else {
-playBeep(150, 'sawtooth', 0.2);
-showToast('ПОМИЛКА СКАНУВАННЯ: НЕВІДОМИЙ СИГНАЛ', 'var(--danger)');
+playBeep(160, 'sawtooth', 0.2, 0.08);
+showToast('ПОМИЛКА СКАНУВАННЯ: НЕВІДОМИЙ КОД', 'var(--danger)');
 }
-};
-// ================= РОБОТА З ВУЗЛАМИ ТА ЗВ'ЯЗКАМИ =================
+}
+document.getElementById('scanBtn').onclick = scanCode;
+document.getElementById('codeInput').addEventListener('keydown', e => {
+if (e.key === 'Enter') scanCode();
+});
+// ================= ПОЛОТНО, КАМЕРА ТА ЗУМ =================
 const canvas = document.getElementById('cadCanvas');
 const ctx = canvas.getContext('2d');
 function resizeCanvas() {
@@ -359,10 +374,7 @@ cam.y = canvas.height / 2;
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
 function screenToWorld(sx, sy) {
-return {
-x: (sx - cam.x) / cam.zoom,
-y: (sy - cam.y) / cam.zoom
-};
+return { x: (sx - cam.x) / cam.zoom, y: (sy - cam.y) / cam.zoom };
 }
 function addNode(runeId) {
 const spread = (Math.random() - 0.5) * 60;
@@ -373,7 +385,7 @@ runeId,
 x: Math.round(worldCenter.x / 20) * 20,
 y: Math.round(worldCenter.y / 20) * 20
 });
-playBeep(480, 'sine', 0.06);
+playBeep(523.25, 'sine', 0.08, 0.08);
 updateStats();
 }
 function updateStats() {
@@ -389,26 +401,23 @@ document.getElementById('manaStat').textContent = mana;
 document.getElementById('nodesStat').textContent = nodes.length;
 document.getElementById('linksStat').textContent = links.length;
 }
-// Перемикання інструментів
 document.querySelectorAll('.tools-row button').forEach(btn => {
 btn.onclick = () => {
 document.querySelectorAll('.tools-row button').forEach(b => b.classList.remove('active'));
 btn.classList.add('active');
 currentTool = btn.dataset.tool;
 linkStartNode = null;
-playBeep(350, 'sine', 0.04);
+playBeep(392, 'sine', 0.05, 0.06);
 };
 });
 document.getElementById('clearBtn').onclick = () => {
 nodes = []; links = []; linkStartNode = null;
 updateStats();
-playBeep(220, 'triangle', 0.1);
+playBeep(220, 'triangle', 0.12, 0.08);
 };
-// Зум кнопками
 document.getElementById('zoomInBtn').onclick = () => { cam.zoom = Math.min(2.5, cam.zoom * 1.2); };
 document.getElementById('zoomOutBtn').onclick = () => { cam.zoom = Math.max(0.35, cam.zoom / 1.2); };
 document.getElementById('resetCamBtn').onclick = () => { cam.x = canvas.width / 2; cam.y = canvas.height / 2; cam.zoom = 1; };
-// Пошук вузла під курсором/пальцем
 function getNodeAt(wx, wy) {
 for (let i = nodes.length - 1; i >= 0; i--) {
 const n = nodes[i];
@@ -424,7 +433,7 @@ if (hit) {
 nodes = nodes.filter(n => n.id !== hit.id);
 links = links.filter(l => l.from !== hit.id && l.to !== hit.id);
 updateStats();
-playBeep(200, 'sawtooth', 0.08);
+playBeep(200, 'sawtooth', 0.08, 0.08);
 }
 return;
 }
@@ -433,14 +442,13 @@ const type = parseInt(currentTool.replace('link', ''));
 if (hit) {
 if (!linkStartNode) {
 linkStartNode = hit;
-playBeep(520, 'sine', 0.05);
+playBeep(520, 'sine', 0.05, 0.07);
 } else if (linkStartNode.id !== hit.id) {
-// Видалити старий зв'язок між цими двома, якщо є
 links = links.filter(l => !((l.from === linkStartNode.id && l.to === hit.id) || (l.from === hit.id && l.to === linkStartNode.id)));
 links.push({ from: linkStartNode.id, to: hit.id, type });
 linkStartNode = null;
 updateStats();
-playBeep(640, 'triangle', 0.08);
+playBeep(659.25, 'triangle', 0.09, 0.09);
 } else {
 linkStartNode = null;
 }
@@ -449,7 +457,6 @@ linkStartNode = null;
 }
 return;
 }
-// Режим move
 if (hit) {
 draggingNode = hit;
 dragOffset.x = w.x - hit.x;
@@ -474,7 +481,6 @@ function handlePointerUp() {
 draggingNode = null;
 isPanning = false;
 }
-// Mouse events
 canvas.addEventListener('mousedown', e => handlePointerDown(e.offsetX, e.offsetY));
 canvas.addEventListener('mousemove', e => handlePointerMove(e.offsetX, e.offsetY));
 window.addEventListener('mouseup', handlePointerUp);
@@ -486,7 +492,6 @@ cam.x = e.offsetX - (e.offsetX - cam.x) * (newZoom / cam.zoom);
 cam.y = e.offsetY - (e.offsetY - cam.y) * (newZoom / cam.zoom);
 cam.zoom = newZoom;
 }, { passive: false });
-// Touch events (підтримка 1 пальця і pinch-to-zoom двома пальцями)
 canvas.addEventListener('touchstart', e => {
 const rect = canvas.getBoundingClientRect();
 if (e.touches.length === 1) {
@@ -522,13 +527,11 @@ canvas.addEventListener('touchend', () => {
 handlePointerUp();
 initialPinchDist = null;
 });
-// ================= ВІДМАЛЬОВКА ПОЛОТНА =================
 function draw() {
 ctx.clearRect(0, 0, canvas.width, canvas.height);
 ctx.save();
 ctx.translate(cam.x, cam.y);
 ctx.scale(cam.zoom, cam.zoom);
-// Жива сітка
 const gridSize = 40;
 const left = -cam.x / cam.zoom;
 const top = -cam.y / cam.zoom;
@@ -536,20 +539,18 @@ const right = (canvas.width - cam.x) / cam.zoom;
 const bottom = (canvas.height - cam.y) / cam.zoom;
 const startX = Math.floor(left / gridSize) * gridSize;
 const startY = Math.floor(top / gridSize) * gridSize;
-ctx.fillStyle = '#192438';
+ctx.fillStyle = '#1b273d';
 for (let x = startX; x < right; x += gridSize) {
 for (let y = startY; y < bottom; y += gridSize) {
 ctx.fillRect(x - 1, y - 1, 2, 2);
 }
 }
-// Центральний хрест координат
-ctx.strokeStyle = '#162033';
+ctx.strokeStyle = '#1e2c45';
 ctx.lineWidth = 1;
 ctx.beginPath();
-ctx.moveTo(-20, 0); ctx.lineTo(20, 0);
-ctx.moveTo(0, -20); ctx.lineTo(0, 20);
+ctx.moveTo(-25, 0); ctx.lineTo(25, 0);
+ctx.moveTo(0, -25); ctx.lineTo(0, 25);
 ctx.stroke();
-// Малювання зв'язків
 links.forEach(l => {
 const n1 = nodes.find(n => n.id === l.from);
 const n2 = nodes.find(n => n.id === l.to);
@@ -569,7 +570,6 @@ ctx.lineTo(n2.x + nx * off, n2.y + ny * off);
 ctx.stroke();
 });
 });
-// Малювання вузлів
 nodes.forEach(n => {
 const r = RUNES_DB.find(x => x.id === n.runeId);
 if (!r) return;
@@ -596,7 +596,6 @@ if (nodes.length === 0) {
 showToast('Полотно порожнє!', 'var(--warn)');
 return;
 }
-// Компактне кодування схеми з координатами
 const payload = {
 n: nodes.map((n, idx) => ({ i: idx, r: n.runeId, x: Math.round(n.x), y: Math.round(n.y) })),
 l: links.map(l => ({
@@ -606,14 +605,16 @@ t: l.type
 }))
 };
 const encoded = 'AE1:' + btoa(JSON.stringify(payload));
+if (navigator.clipboard && navigator.clipboard.writeText) {
 navigator.clipboard.writeText(encoded).then(() => {
-playBeep(750, 'sine', 0.12);
-showToast('КОД ФОРМУЛИ СКОПІЙОВАНО! Надішліть його Майстру.');
-}).catch(() => {
+playBeep(784, 'sine', 0.12, 0.09);
+showToast('КОД ФОРМУЛИ СКОПІЙОВАНО! Надішліть Майстру.');
+}).catch(() => prompt('Скопіюйте цей код вручну:', encoded));
+} else {
 prompt('Скопіюйте цей код вручну:', encoded);
-});
+}
 };
-// ================= ДЕШИФРАТОР МАЙСТРА (ПРИХОВАНА ПЕРЕВІРКА) =================
+// ================= ДЕШИФРАТОР МАЙСТРА =================
 document.getElementById('gmDecoderBtn').onclick = () => {
 document.getElementById('gmModal').classList.add('open');
 };
@@ -629,20 +630,13 @@ return;
 }
 try {
 const data = JSON.parse(atob(raw.slice(4)));
-// Відмальовуємо схему гравця на полотні Майстра
 nodes = data.n.map((item, idx) => ({
-id: 1000 + idx,
-runeId: item.r,
-x: item.x,
-y: item.y
+id: 1000 + idx, runeId: item.r, x: item.x, y: item.y
 }));
 links = data.l.map(item => ({
-from: 1000 + item.a,
-to: 1000 + item.b,
-type: item.t
+from: 1000 + item.a, to: 1000 + item.b, type: item.t
 }));
 updateStats();
-// Аналіз стабільності та хімії зв'язків
 let mana = parseInt(document.getElementById('manaStat').textContent);
 let warnings = [];
 let effects = [];
@@ -651,27 +645,23 @@ nodes.forEach(n => {
 const r = RUNES_DB.find(x => x.id === n.runeId);
 if (r && r.dmg) effects.push(${r.name} (${r.dmg}));
 });
-// Перевірка ізольованих вузлів
 if (nodes.length > 1) {
 nodes.forEach(n => {
 const hasLink = links.some(l => l.from === n.id || l.to === n.id);
 if (!hasLink) warnings.push('⚠️ Є непідключені руни (витік ефіру!)');
 });
 }
-// Перевірка типу кожного зв'язку
 links.forEach(l => {
 const n1 = nodes.find(n => n.id === l.from);
 const n2 = nodes.find(n => n.id === l.to);
 const r1 = RUNES_DB.find(x => x.id === n1.runeId);
 const r2 = RUNES_DB.find(x => x.id === n2.runeId);
-// Мінімально необхідний зв'язок:
 let reqLink = 2;
 if (r1.id === r2.id || r1.parent === r2.parent) {
-reqLink = 1; // однакові або пряма похідна
+reqLink = 1;
 } else if (r1.group === 'secret' || r2.group === 'secret' || (r1.id === 'fire' && r2.id === 'water') || (r2.id === 'fire' && r1.id === 'water')) {
-reqLink = 3; // секретні або антагоністи
+reqLink = 3;
 }
-// Несумісні пари без проміжного елемента (наприклад земля і блискавка, або земля і органіка напряму)
 const pair = [r1.id, r2.id].sort().join('+');
 if (pair === 'earth+elec' || pair === 'fire+bio') {
 warnings.push(💥 КРИТИЧНИЙ КОНФЛІКТ: ${r1.name} + ${r2.name} вимагають проміжний стабілізатор!);
@@ -690,7 +680,7 @@ rep.innerHTML = <div>Статус: ${statusHTML}</div> <div>Вартість: <b
 rep.innerHTML = 'Помилка розшифровки коду.';
 }
 };
-// ================= БІБЛІОТЕКА СУВОЇВ (ЗБЕРЕЖЕННЯ) =================
+// ================= БІБЛІОТЕКА СУВОЇВ =================
 function renderSavedList() {
 const listEl = document.getElementById('savedList');
 const saved = JSON.parse(localStorage.getItem('aether_blueprints') || '[]');
@@ -736,21 +726,9 @@ renderPalette();
 
 
 
----
-
-### Шпаргалка для тебе (Майстра) по цьому коду:
-* **Пароль входу в режим ГМ:** введи `GM2012` у поле `Код руни...` і натисни `СКАН`. З'явиться червона кнопка **ДЕШИФРАТОР** і відкриються всі руни.
-* **Коди відкриття рун для гравців (видавай по сюжету):**
-  * Першооснови: `IGNIS-01` (Вогонь), `AQUA-02` (Вода), `TERRA-03` (Земля)
-  * Похідні: `THERM-11` (Тепло), `CRYO-12` (Холод), `BARO-13` (Тиск), `VOLT-14` (Іскра)
-  * Взаємодії: `AERO-21` (Повітря), `ELEC-22` (Електро), `LUX-23` (Світло), `VOID-24` (Войд)
-  * Складні: `FERR-31` (Метал), `VITA-32` (Органіка), `SONO-33` (Звук), `VECT-34` (Вектор)
-  * Секретні: `AETH-99` (Ефір), `GRAV-98` (Гравітація)
-* **Як працює Дешифратор:** гравець тисне `КОД ДЛЯ ГМ`, кидає тобі рядок `AE1:...` в чат. Ти вставляєш його у свій **ДЕШИФРАТОР**, і програма **сама малює його схему на твоєму екрані** та підсвічує, чи правильно він підібрав зв'язки (гравець цих попереджень не бачить!).
+### Як перевірити, що оновлення пройшло:
+У лівому верхньому куті сайту замість `v0.1` має з’явитися **`AETHER-CAD v1.1`**, а поруч кнопка **`🔇 ЗВУК`**. Якщо бачиш ще стару версію — просто почекай 1 хвилину після збереження на GitHub і онови сторінку.
 
 <FollowUp>
-Коли завантажиш цей код і перевіриш сайт за посиланням, напиши, що хотів би докрутити в наступній версії:
-* Додати **більше рун та похідних** або змінити їхні назви/ціни під твій лор
-* Зробити **живу кімнату в реальному часі** (через безкоштовну базу Firebase), щоб ти бачив рухи гравців на екрані без копіювання коду
-* Розширити **логіку розрахунку урону та відкату** у Дешифраторі ГМ
+Після тесту `v1.1` напиши, як працює зум, звук та Дешифратор на твоєму екрані, і що додамо далі (наприклад, **живу синхронізацію в реальному часі** через Firebase або **нове меню правил зв'язків**)!
 </FollowUp>
