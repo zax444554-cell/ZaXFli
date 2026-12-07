@@ -3,269 +3,754 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>AETHER-CAD // Термінал Формул</title>
+<title>AETHER-CAD v1.0 // Термінал Формул</title>
 <style>
   :root {
-    --bg: #0b0e14;
-    --panel: #131822;
-    --border: #252f42;
+    --bg: #070a10;
+    --panel: #0e141f;
+    --panel-light: #161f30;
+    --border: #23314a;
     --accent: #00f0ff;
-    --text: #d8e2f0;
-    --muted: #64748b;
+    --accent-dim: rgba(0, 240, 255, 0.15);
+    --danger: #ff3b5c;
+    --warn: #ffb800;
+    --ok: #00e676;
+    --text: #dce6f7;
+    --muted: #687a9c;
   }
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
   body {
-    margin: 0; font-family: 'Courier New', monospace; background: var(--bg); color: var(--text);
-    display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+    margin: 0; font-family: 'Courier New', Courier, monospace;
+    background: var(--bg); color: var(--text);
+    display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden;
   }
   header {
-    background: var(--panel); border-bottom: 1px solid var(--border); padding: 10px 14px;
-    display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 8px;
+    justify-content: space-between; align-items: center; z-index: 10;
   }
-  .title { font-weight: bold; color: var(--accent); letter-spacing: 1px; font-size: 14px; }
-  .unlock-box { display: flex; gap: 6px; }
+  .brand { font-weight: bold; color: var(--accent); letter-spacing: 1px; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+  .gm-badge { background: var(--danger); color: #fff; font-size: 10px; padding: 2px 5px; border-radius: 3px; display: none; }
+  .controls-top { display: flex; gap: 6px; align-items: center; }
   input {
-    background: #080a0f; border: 1px solid var(--border); color: var(--accent);
-    padding: 6px 10px; border-radius: 4px; font-family: inherit; font-size: 13px; width: 130px;
+    background: #05070c; border: 1px solid var(--border); color: var(--accent);
+    padding: 6px 8px; border-radius: 4px; font-family: inherit; font-size: 13px; width: 125px;
+    user-select: text; -webkit-user-select: text;
   }
+  input:focus { outline: none; border-color: var(--accent); }
   button {
-    background: #1d2636; border: 1px solid var(--border); color: var(--text);
-    padding: 6px 10px; border-radius: 4px; font-family: inherit; font-size: 12px; cursor: pointer;
+    background: var(--panel-light); border: 1px solid var(--border); color: var(--text);
+    padding: 6px 10px; border-radius: 4px; font-family: inherit; font-size: 12px;
+    cursor: pointer; transition: 0.15s; white-space: nowrap;
   }
-  button:active, button.active { background: var(--accent); color: #000; font-weight: bold; }
-  .stats {
-    background: #0f131c; border-bottom: 1px solid var(--border); padding: 8px 14px;
-    display: flex; justify-content: space-between; align-items: center; font-size: 13px;
+  button:active { transform: scale(0.96); }
+  button.primary { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+  button.active { background: var(--accent); color: #000; font-weight: bold; }
+  button.danger { border-color: var(--danger); color: var(--danger); }
+  
+  .sub-bar {
+    background: #0a0f18; border-bottom: 1px solid var(--border);
+    padding: 6px 12px; display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; gap: 8px; flex-wrap: wrap; z-index: 10;
   }
-  .stats span b { color: var(--accent); font-size: 15px; }
-  .workspace { flex: 1; position: relative; overflow: hidden; touch-action: none; }
-  svg { width: 100%; height: 100%; display: block; background-image: radial-gradient(#1c2433 1px, transparent 1px); background-size: 20px 20px; }
-  .palette {
-    background: var(--panel); border-top: 1px solid var(--border); padding: 10px;
-    display: flex; flex-direction: column; gap: 8px;
+  .stats { display: flex; gap: 12px; color: var(--muted); }
+  .stats span b { color: var(--text); }
+  .actions { display: flex; gap: 5px; flex-wrap: wrap; }
+
+  #canvas-wrap { position: relative; flex: 1; overflow: hidden; touch-action: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  .zoom-controls {
+    position: absolute; right: 12px; bottom: 12px;
+    display: flex; flex-direction: column; gap: 4px; z-index: 5;
   }
-  .tools, .runes-list { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .zoom-controls button { width: 34px; height: 34px; font-size: 16px; padding: 0; background: rgba(14, 20, 31, 0.9); }
+
+  .toast {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    background: rgba(14, 20, 31, 0.95); border: 1px solid var(--accent);
+    color: var(--accent); padding: 8px 14px; border-radius: 4px; font-size: 12px;
+    pointer-events: none; opacity: 0; transition: opacity 0.25s; z-index: 20; text-align: center;
+    max-width: 90%;
+  }
+  .toast.show { opacity: 1; }
+
+  footer {
+    background: var(--panel); border-top: 1px solid var(--border);
+    padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; z-index: 10;
+  }
+  .tools-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+  .runes-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; min-height: 44px; align-items: center; }
+  .empty-hint { color: var(--muted); font-size: 12px; font-style: italic; }
   .rune-btn {
-    border-left: 3px solid var(--accent); white-space: nowrap; flex-shrink: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 5px 10px; min-width: 72px; border-radius: 5px; border: 1px solid var(--border);
+    background: #101724;
   }
-  .empty-msg { color: var(--muted); font-size: 12px; font-style: italic; padding: 4px 0; }
-  .node-circle { stroke-width: 2; cursor: grab; }
-  .node-text { fill: #fff; font-size: 11px; font-weight: bold; pointer-events: none; text-anchor: middle; dominant-baseline: central; }
+  .rune-btn .r-name { font-weight: bold; font-size: 12px; }
+  .rune-btn .r-cost { font-size: 10px; color: var(--muted); }
+
+  /* Modals */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8);
+    display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+    width: 100%; max-width: 480px; max-height: 85vh; display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-head {
+    padding: 10px 14px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; font-weight: bold; color: var(--accent);
+  }
+  .modal-body { padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+  textarea {
+    width: 100%; height: 80px; background: #05070c; border: 1px solid var(--border);
+    color: var(--text); padding: 8px; border-radius: 4px; font-family: inherit; font-size: 12px;
+    resize: none; user-select: text; -webkit-user-select: text;
+  }
+  .gm-report { background: #080c14; border: 1px solid var(--border); padding: 10px; border-radius: 4px; line-height: 1.5; }
+  .saved-item {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #0a0f18; border: 1px solid var(--border); padding: 8px 10px; border-radius: 4px;
+  }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="title">AETHER-CAD v0.1</div>
-  <div class="unlock-box">
+  <div class="brand">
+    <span>AETHER-CAD v1.0</span>
+    <span class="gm-badge" id="gmBadge">GM MODE</span>
+  </div>
+  <div class="controls-top">
+    <button id="soundBtn" title="Звук терміналу">🔇</button>
     <input type="text" id="codeInput" placeholder="Код руни..." autocomplete="off">
-    <button onclick="unlockRune()">СКАН</button>
+    <button class="primary" id="scanBtn">СКАН</button>
   </div>
 </header>
 
-<div class="stats">
-  <div>МАНА: <b id="manaCost">0</b> | ВУЗЛІВ: <b id="nodeCount">0</b></div>
-  <div>
-    <button onclick="copyFormula()">КОД ДЛЯ ГМ</button>
-    <button onclick="clearCanvas()">ОЧИСТИТИ</button>
+<div class="sub-bar">
+  <div class="stats">
+    <span>МАНА: <b id="manaStat">0</b></span>
+    <span>ВУЗЛІВ: <b id="nodesStat">0</b></span>
+    <span>ЗВ'ЯЗКІВ: <b id="linksStat">0</b></span>
+  </div>
+  <div class="actions">
+    <button id="blueprintsBtn">СУВОЇ</button>
+    <button id="gmDecoderBtn" style="display:none; border-color: var(--danger); color: var(--danger);">ДЕШИФРАТОР</button>
+    <button class="primary" id="copyCodeBtn">КОД ДЛЯ ГМ</button>
+    <button class="danger" id="clearBtn">ОЧИСТИТИ</button>
   </div>
 </div>
 
-<div class="workspace" id="workspace">
-  <svg id="canvas">
-    <g id="linksLayer"></g>
-    <g id="nodesLayer"></g>
-  </svg>
+<div id="canvas-wrap">
+  <canvas id="cadCanvas"></canvas>
+  <div class="toast" id="toast"></div>
+  <div class="zoom-controls">
+    <button id="zoomInBtn">+</button>
+    <button id="zoomOutBtn">−</button>
+    <button id="resetCamBtn" title="Центрувати">⌖</button>
+  </div>
 </div>
 
-<div class="palette">
-  <div class="tools">
-    <button id="toolMove" class="active" onclick="setTool('move')">✋ Рух</button>
-    <button id="toolLink1" onclick="setTool('link1')">— Зв'язок 1 (+2)</button>
-    <button id="toolLink2" onclick="setTool('link2')">= Зв'язок 2 (+4)</button>
-    <button id="toolLink3" onclick="setTool('link3')">≡ Зв'язок 3 (+8)</button>
-    <button id="toolDel" onclick="setTool('del')">✖ Видалити</button>
+<footer>
+  <div class="tools-row">
+    <button class="active" data-tool="move">✋ Рух / Сітка</button>
+    <button data-tool="link1">— Зв'язок 1 (+2)</button>
+    <button data-tool="link2">= Зв'язок 2 (+4)</button>
+    <button data-tool="link3">≡ Зв'язок 3 (+8)</button>
+    <button data-tool="delete" class="danger">✕ Видалити</button>
   </div>
-  <div class="runes-list" id="runesList">
-    <div class="empty-msg">[ МАГІЧНИХ ЕЛЕМЕНТІВ НЕ ВИЯВЛЕНО. ВВЕДІТЬ КОД ДОСЛІДЖЕННЯ ]</div>
+  <div class="runes-row" id="runesPalette">
+    <span class="empty-hint">[ МАГІЧНИХ ЕЛЕМЕНТІВ НЕ ВИЯВЛЕНО. ВВЕДІТЬ КОД ДОСЛІДЖЕННЯ ]</span>
+  </div>
+</footer>
+
+<!-- Modal: Blueprints -->
+<div class="modal-bg" id="blueprintsModal">
+  <div class="modal">
+    <div class="modal-head">
+      <span>БІБЛІОТЕКА СУВОЇВ</span>
+      <button onclick="closeModal('blueprintsModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex; gap:6px;">
+        <input type="text" id="saveNameInput" placeholder="Назва сувою..." style="flex:1;">
+        <button class="primary" id="saveBlueprintBtn">ЗБЕРЕГТИ ПОТОЧНУ</button>
+      </div>
+      <div id="savedList" style="display:flex; flex-direction:column; gap:6px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: GM Decoder -->
+<div class="modal-bg" id="gmModal">
+  <div class="modal">
+    <div class="modal-head">
+      <span style="color:var(--danger);">ДЕШИФРАТОР МАЙСТРА (GM)</span>
+      <button onclick="closeModal('gmModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <textarea id="gmPasteInput" placeholder="Вставте код формули, який надіслав гравець..."></textarea>
+      <button class="primary" id="decodeRunBtn">РОЗШИФРУВАТИ ТА ВІДМАЛЮВАТИ</button>
+      <div class="gm-report" id="gmReport">Очікування коду формули...</div>
+    </div>
   </div>
 </div>
 
 <script>
-  const RUNE_DB = {
-    'IGNIS': { id: 'IGN', name: 'Вогонь', cost: 15, color: '#ff4d4d' },
-    'AQUA':  { id: 'AQU', name: 'Вода',   cost: 15, color: '#3399ff' },
-    'TERRA': { id: 'TER', name: 'Земля',  cost: 15, color: '#a67c52' },
-    'AERO':  { id: 'AER', name: 'Повітря',cost: 20, color: '#80ffdb' },
-    'VECT':  { id: 'VEC', name: 'Вектор', cost: 25, color: '#c77dff' }
-  };
+// ================= НАЛАШТУВАННЯ БАЗИ РУН ТА ПАРОЛЯ =================
+const GM_PASSWORD = "GM2012"; // Пароль для входу в режим Майстра
 
-  let unlocked = JSON.parse(localStorage.getItem('unlockedRunes') || '[]');
-  let nodes = [];
-  let links = [];
-  let currentTool = 'move';
-  let selectedNode = null;
-  let draggingNode = null;
-  let nextId = 1;
+// Категорії для прихованої перевірки сумісності (гравець цього не бачить!)
+// group: 'prime' (основа), 'energy' (енергія/поле), 'complex' (складна), 'derived' (похідна), 'secret' (секретна)
+const RUNES_DB = [
+  // Першооснови (15 мани)
+  { id: 'fire',  code: 'IGNIS-01', name: 'Вогонь',  cost: 15, color: '#ff5722', group: 'prime',   parent: 'fire',  dmg: '1d6 вогню' },
+  { id: 'water', code: 'AQUA-02',  name: 'Вода',    cost: 15, color: '#00bcd4', group: 'prime',   parent: 'water', dmg: '1d4 дроблення' },
+  { id: 'earth', code: 'TERRA-03', name: 'Земля',   cost: 15, color: '#8d6e63', group: 'prime',   parent: 'earth', dmg: '1d6 дроблення' },
 
-  function renderPalette() {
-    const list = document.getElementById('runesList');
-    if (unlocked.length === 0) {
-      list.innerHTML = '<div class="empty-msg">[ МАГІЧНИХ ЕЛЕМЕНТІВ НЕ ВИЯВЛЕНО. ВВЕДІТЬ КОД ДОСЛІДЖЕННЯ ]</div>';
-      return;
-    }
-    list.innerHTML = '';
-    unlocked.forEach(code => {
-      const r = RUNE_DB[code];
-      const btn = document.createElement('button');
-      btn.className = 'rune-btn';
-      btn.style.borderLeftColor = r.color;
-      btn.textContent = `+ ${r.name} (${r.cost})`;
-      btn.onclick = () => addNode(code);
-      list.appendChild(btn);
-    });
-  }
+  // Похідні (5 мани)
+  { id: 'heat',  code: 'THERM-11', name: 'Тепло',   cost: 5,  color: '#ff9800', group: 'derived', parent: 'fire',  dmg: '+2 вогню' },
+  { id: 'cold',  code: 'CRYO-12',  name: 'Холод',   cost: 5,  color: '#80deea', group: 'derived', parent: 'water', dmg: '1d4 холоду' },
+  { id: 'press', code: 'BARO-13',  name: 'Тиск',    cost: 5,  color: '#b0bec5', group: 'derived', parent: 'air',   dmg: 'відштовхування' },
+  { id: 'spark', code: 'VOLT-14',  name: 'Іскра',   cost: 5,  color: '#ffee58', group: 'derived', parent: 'elec',  dmg: '1d4 блискавки' },
 
-  function unlockRune() {
-    const input = document.getElementById('codeInput');
-    const code = input.value.trim().toUpperCase();
-    if (RUNE_DB[code] && !unlocked.includes(code)) {
-      unlocked.push(code);
-      localStorage.setItem('unlockedRunes', JSON.stringify(unlocked));
-      renderPalette();
-      input.value = '';
-    } else if (unlocked.includes(code)) {
-      alert('Елемент вже є в базі!');
-    } else {
-      alert('Помилка сканування: невідома структура.');
-    }
-  }
+  // Фундаментальні взаємодії (20 мани)
+  { id: 'air',   code: 'AERO-21',  name: 'Повітря', cost: 20, color: '#cfd8dc', group: 'energy',  parent: 'air',   dmg: 'радіус +2м' },
+{ id: 'elec',  code: 'ELEC-22',  name: 'Електро', cost: 20, color: '#ffea00', group: 'energy',  parent: 'elec',  dmg: '1d8 блискавки' },
+{ id: 'light', code: 'LUX-23',   name: 'Світло',  cost: 20, color: '#ffffff', group: 'energy',  parent: 'light', dmg: 'осліплення' },
+{ id: 'void',  code: 'VOID-24',  name: 'Войд',    cost: 25, color: '#9c27b0', group: 'secret',  parent: 'void',  dmg: '1d10 некро/анігіляція' },
+// Складні системи (30 мани)
+{ id: 'metal', code: 'FERR-31',  name: 'Метал',   cost: 30, color: '#78909c', group: 'complex', parent: 'earth', dmg: '1d8 пробиття' },
+{ id: 'bio',   code: 'VITA-32',  name: 'Органіка',cost: 30, color: '#4caf50', group: 'complex', parent: 'bio',   dmg: 'лікування/отрута 1d6' },
+{ id: 'sound', code: 'SONO-33',  name: 'Звук',    cost: 30, color: '#26a69a', group: 'complex', parent: 'air',   dmg: '1d6 звуку' },
+{ id: 'vect',  code: 'VECT-34',  name: 'Вектор',  cost: 30, color: '#42a5f5', group: 'complex', parent: 'vect',  dmg: 'дальність +15м' },
+// Секретні / Аномальні (80 мани)
+{ id: 'ether', code: 'AETH-99',  name: 'Ефір',    cost: 60, color: '#00f0ff', group: 'secret',  parent: 'ether', dmg: 'стабілізатор' },
+{ id: 'grav',  code: 'GRAV-98',  name: 'Гравітація',cost: 90,color: '#673ab7', group: 'secret',  parent: 'grav',  dmg: '2d8 силового' }
+];
+// ================= СТАН ДОДАТКУ =================
+let unlockedIds = JSON.parse(localStorage.getItem('aether_unlocked') || '[]');
+let isGM = false;
+let nodes = []; // { id, runeId, x, y }
+let links = []; // { from, to, type: 1|2|3 }
+let currentTool = 'move';
+let linkStartNode = null;
+let selectedNode = null;
+// Камера
+let cam = { x: 0, y: 0, zoom: 1 };
+let isPanning = false;
+let panStart = { x: 0, y: 0 };
+let draggingNode = null;
+let dragOffset = { x: 0, y: 0 };
+let initialPinchDist = null;
+let initialZoom = 1;
+// ================= ЗВУКОВИЙ СИНТЕЗАТОР =================
+let audioCtx = null;
+let soundEnabled = false;
+let humOsc = null;
+function initAudio() {
+if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+function playBeep(freq = 440, type = 'sine', dur = 0.08, vol = 0.08) {
+if (!soundEnabled) return;
+initAudio();
+const osc = audioCtx.createOscillator();
+const gain = audioCtx.createGain();
+osc.type = type;
+osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+osc.connect(gain); gain.connect(audioCtx.destination);
+osc.start(); osc.stop(audioCtx.currentTime + dur);
+}
+document.getElementById('soundBtn').onclick = () => {
+soundEnabled = !soundEnabled;
+const btn = document.getElementById('soundBtn');
+btn.textContent = soundEnabled ? '🔊' : '🔇';
+if (soundEnabled) {
+initAudio();
+playBeep(520, 'triangle', 0.12);
+if (!humOsc) {
+humOsc = audioCtx.createOscillator();
+const g = audioCtx.createGain();
+humOsc.type = 'sawtooth';
+humOsc.frequency.value = 55;
+g.gain.value = 0.015;
+humOsc.connect(g); g.connect(audioCtx.destination);
+humOsc.start();
+}
+} else if (humOsc) {
+humOsc.stop(); humOsc = null;
+}
+};
+// ================= ІНТЕРФЕЙС ТА ВІДКРИТТЯ РУН =================
+function showToast(msg, color = 'var(--accent)') {
+const t = document.getElementById('toast');
+t.textContent = msg;
+t.style.borderColor = color;
+t.style.color = color;
+t.classList.add('show');
+clearTimeout(t._timer);
+t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+function renderPalette() {
+const pal = document.getElementById('runesPalette');
+pal.innerHTML = '';
+const list = isGM ? RUNES_DB : RUNES_DB.filter(r => unlockedIds.includes(r.id));
+if (list.length === 0) {
+pal.innerHTML = '[ МАГІЧНИХ ЕЛЕМЕНТІВ НЕ ВИЯВЛЕНО. ВВЕДІТЬ КОД ДОСЛІДЖЕННЯ ]';
+return;
+}
+list.forEach(r => {
+const btn = document.createElement('button');
+btn.className = 'rune-btn';
+btn.style.borderColor = r.color;
+btn.innerHTML = <span class="r-name" style="color:${r.color}">${r.name}</span><span class="r-cost">${r.cost} м.</span>;
+btn.onclick = () => addNode(r.id);
+pal.appendChild(btn);
+});
+}
+document.getElementById('scanBtn').onclick = () => {
+const val = document.getElementById('codeInput').value.trim().toUpperCase();
+document.getElementById('codeInput').value = '';
+if (!val) return;
+if (val === GM_PASSWORD) {
+isGM = true;
+document.getElementById('gmBadge').style.display = 'inline-block';
+document.getElementById('gmDecoderBtn').style.display = 'inline-block';
+renderPalette();
+playBeep(880, 'square', 0.2);
+showToast('ДОСТУП МАЙСТРА ПІДТВЕРДЖЕНО. УСІ РУНИ ВІДКРИТО.', 'var(--danger)');
+return;
+}
+const found = RUNES_DB.find(r => r.code === val);
+if (found) {
+if (!unlockedIds.includes(found.id)) {
+unlockedIds.push(found.id);
+localStorage.setItem('aether_unlocked', JSON.stringify(unlockedIds));
+renderPalette();
+playBeep(660, 'sine', 0.15);
+showToast(ВИЯВЛЕНО ЕЛЕМЕНТ: ${found.name.toUpperCase()} (${found.cost} мани), found.color);
+} else {
+showToast(Елемент "${found.name}" вже є у базі.);
+}
+} else {
+playBeep(150, 'sawtooth', 0.2);
+showToast('ПОМИЛКА СКАНУВАННЯ: НЕВІДОМИЙ СИГНАЛ', 'var(--danger)');
+}
+};
+// ================= РОБОТА З ВУЗЛАМИ ТА ЗВ'ЯЗКАМИ =================
+const canvas = document.getElementById('cadCanvas');
+const ctx = canvas.getContext('2d');
+function resizeCanvas() {
+const wrap = document.getElementById('canvas-wrap');
+canvas.width = wrap.clientWidth;
+canvas.height = wrap.clientHeight;
+if (cam.x === 0 && cam.y === 0) {
+cam.x = canvas.width / 2;
+cam.y = canvas.height / 2;
+}
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+function screenToWorld(sx, sy) {
+return {
+x: (sx - cam.x) / cam.zoom,
+y: (sy - cam.y) / cam.zoom
+};
+}
+function addNode(runeId) {
+const spread = (Math.random() - 0.5) * 60;
+const worldCenter = screenToWorld(canvas.width / 2 + spread, canvas.height / 2 + spread);
+nodes.push({
+id: Date.now() + Math.random(),
+runeId,
+x: Math.round(worldCenter.x / 20) * 20,
+y: Math.round(worldCenter.y / 20) * 20
+});
+playBeep(480, 'sine', 0.06);
+updateStats();
+}
+function updateStats() {
+let mana = 0;
+nodes.forEach(n => {
+const r = RUNES_DB.find(x => x.id === n.runeId);
+if (r) mana += r.cost;
+});
+links.forEach(l => {
+mana += l.type === 1 ? 2 : (l.type === 2 ? 4 : 8);
+});
+document.getElementById('manaStat').textContent = mana;
+document.getElementById('nodesStat').textContent = nodes.length;
+document.getElementById('linksStat').textContent = links.length;
+}
+// Перемикання інструментів
+document.querySelectorAll('.tools-row button').forEach(btn => {
+btn.onclick = () => {
+document.querySelectorAll('.tools-row button').forEach(b => b.classList.remove('active'));
+btn.classList.add('active');
+currentTool = btn.dataset.tool;
+linkStartNode = null;
+playBeep(350, 'sine', 0.04);
+};
+});
+document.getElementById('clearBtn').onclick = () => {
+nodes = []; links = []; linkStartNode = null;
+updateStats();
+playBeep(220, 'triangle', 0.1);
+};
+// Зум кнопками
+document.getElementById('zoomInBtn').onclick = () => { cam.zoom = Math.min(2.5, cam.zoom * 1.2); };
+document.getElementById('zoomOutBtn').onclick = () => { cam.zoom = Math.max(0.35, cam.zoom / 1.2); };
+document.getElementById('resetCamBtn').onclick = () => { cam.x = canvas.width / 2; cam.y = canvas.height / 2; cam.zoom = 1; };
+// Пошук вузла під курсором/пальцем
+function getNodeAt(wx, wy) {
+for (let i = nodes.length - 1; i >= 0; i--) {
+const n = nodes[i];
+if (Math.hypot(n.x - wx, n.y - wy) <= 28) return n;
+}
+return null;
+}
+function handlePointerDown(sx, sy) {
+const w = screenToWorld(sx, sy);
+const hit = getNodeAt(w.x, w.y);
+if (currentTool === 'delete') {
+if (hit) {
+nodes = nodes.filter(n => n.id !== hit.id);
+links = links.filter(l => l.from !== hit.id && l.to !== hit.id);
+updateStats();
+playBeep(200, 'sawtooth', 0.08);
+}
+return;
+}
+if (currentTool.startsWith('link')) {
+const type = parseInt(currentTool.replace('link', ''));
+if (hit) {
+if (!linkStartNode) {
+linkStartNode = hit;
+playBeep(520, 'sine', 0.05);
+} else if (linkStartNode.id !== hit.id) {
+// Видалити старий зв'язок між цими двома, якщо є
+links = links.filter(l => !((l.from === linkStartNode.id && l.to === hit.id) || (l.from === hit.id && l.to === linkStartNode.id)));
+links.push({ from: linkStartNode.id, to: hit.id, type });
+linkStartNode = null;
+updateStats();
+playBeep(640, 'triangle', 0.08);
+} else {
+linkStartNode = null;
+}
+} else {
+linkStartNode = null;
+}
+return;
+}
+// Режим move
+if (hit) {
+draggingNode = hit;
+dragOffset.x = w.x - hit.x;
+dragOffset.y = w.y - hit.y;
+} else {
+isPanning = true;
+panStart.x = sx - cam.x;
+panStart.y = sy - cam.y;
+}
+}
+function handlePointerMove(sx, sy) {
+if (draggingNode) {
+const w = screenToWorld(sx, sy);
+draggingNode.x = w.x - dragOffset.x;
+draggingNode.y = w.y - dragOffset.y;
+} else if (isPanning) {
+cam.x = sx - panStart.x;
+cam.y = sy - panStart.y;
+}
+}
+function handlePointerUp() {
+draggingNode = null;
+isPanning = false;
+}
+// Mouse events
+canvas.addEventListener('mousedown', e => handlePointerDown(e.offsetX, e.offsetY));
+canvas.addEventListener('mousemove', e => handlePointerMove(e.offsetX, e.offsetY));
+window.addEventListener('mouseup', handlePointerUp);
+canvas.addEventListener('wheel', e => {
+e.preventDefault();
+const factor = e.deltaY < 0 ? 1.1 : 0.9;
+const newZoom = Math.min(2.5, Math.max(0.35, cam.zoom * factor));
+cam.x = e.offsetX - (e.offsetX - cam.x) * (newZoom / cam.zoom);
+cam.y = e.offsetY - (e.offsetY - cam.y) * (newZoom / cam.zoom);
+cam.zoom = newZoom;
+}, { passive: false });
+// Touch events (підтримка 1 пальця і pinch-to-zoom двома пальцями)
+canvas.addEventListener('touchstart', e => {
+const rect = canvas.getBoundingClientRect();
+if (e.touches.length === 1) {
+handlePointerDown(e.touches[0].clientX - rect.left, e.touches[0].clientY - rect.top);
+} else if (e.touches.length === 2) {
+draggingNode = null; isPanning = false;
+initialPinchDist = Math.hypot(
+e.touches[0].clientX - e.touches[1].clientX,
+e.touches[0].clientY - e.touches[1].clientY
+);
+initialZoom = cam.zoom;
+}
+}, { passive: false });
+canvas.addEventListener('touchmove', e => {
+e.preventDefault();
+const rect = canvas.getBoundingClientRect();
+if (e.touches.length === 1) {
+handlePointerMove(e.touches[0].clientX - rect.left, e.touches[0].clientY - rect.top);
+} else if (e.touches.length === 2 && initialPinchDist) {
+const dist = Math.hypot(
+e.touches[0].clientX - e.touches[1].clientX,
+e.touches[0].clientY - e.touches[1].clientY
+);
+const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
+const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
+const newZoom = Math.min(2.5, Math.max(0.35, initialZoom * (dist / initialPinchDist)));
+cam.x = midX - (midX - cam.x) * (newZoom / cam.zoom);
+cam.y = midY - (midY - cam.y) * (newZoom / cam.zoom);
+cam.zoom = newZoom;
+}
+}, { passive: false });
+canvas.addEventListener('touchend', () => {
+handlePointerUp();
+initialPinchDist = null;
+});
+// ================= ВІДМАЛЬОВКА ПОЛОТНА =================
+function draw() {
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+ctx.save();
+ctx.translate(cam.x, cam.y);
+ctx.scale(cam.zoom, cam.zoom);
+// Жива сітка
+const gridSize = 40;
+const left = -cam.x / cam.zoom;
+const top = -cam.y / cam.zoom;
+const right = (canvas.width - cam.x) / cam.zoom;
+const bottom = (canvas.height - cam.y) / cam.zoom;
+const startX = Math.floor(left / gridSize) * gridSize;
+const startY = Math.floor(top / gridSize) * gridSize;
+ctx.fillStyle = '#192438';
+for (let x = startX; x < right; x += gridSize) {
+for (let y = startY; y < bottom; y += gridSize) {
+ctx.fillRect(x - 1, y - 1, 2, 2);
+}
+}
+// Центральний хрест координат
+ctx.strokeStyle = '#162033';
+ctx.lineWidth = 1;
+ctx.beginPath();
+ctx.moveTo(-20, 0); ctx.lineTo(20, 0);
+ctx.moveTo(0, -20); ctx.lineTo(0, 20);
+ctx.stroke();
+// Малювання зв'язків
+links.forEach(l => {
+const n1 = nodes.find(n => n.id === l.from);
+const n2 = nodes.find(n => n.id === l.to);
+if (!n1 || !n2) return;
+const dx = n2.x - n1.x;
+const dy = n2.y - n1.y;
+const len = Math.hypot(dx, dy) || 1;
+const nx = -dy / len;
+const ny = dx / len;
+ctx.strokeStyle = l.type === 1 ? '#00f0ff' : (l.type === 2 ? '#ffb800' : '#ff3b5c');
+ctx.lineWidth = 2;
+const offsets = l.type === 1 ? [0] : (l.type === 2 ? [-4, 4] : [-6, 0, 6]);
+offsets.forEach(off => {
+ctx.beginPath();
+ctx.moveTo(n1.x + nx * off, n1.y + ny * off);
+ctx.lineTo(n2.x + nx * off, n2.y + ny * off);
+ctx.stroke();
+});
+});
+// Малювання вузлів
+nodes.forEach(n => {
+const r = RUNES_DB.find(x => x.id === n.runeId);
+if (!r) return;
+ctx.beginPath();
+ctx.arc(n.x, n.y, 26, 0, Math.PI * 2);
+ctx.fillStyle = '#0c121d';
+ctx.fill();
+ctx.lineWidth = (linkStartNode && linkStartNode.id === n.id) ? 4 : 2.5;
+ctx.strokeStyle = (linkStartNode && linkStartNode.id === n.id) ? '#ffffff' : r.color;
+ctx.stroke();
+ctx.fillStyle = r.color;
+ctx.font = 'bold 11px Courier New';
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillText(r.name, n.x, n.y);
+});
+ctx.restore();
+requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+// ================= КОПІЮВАННЯ КОДУ ДЛЯ ГМ =================
+document.getElementById('copyCodeBtn').onclick = () => {
+if (nodes.length === 0) {
+showToast('Полотно порожнє!', 'var(--warn)');
+return;
+}
+// Компактне кодування схеми з координатами
+const payload = {
+n: nodes.map((n, idx) => ({ i: idx, r: n.runeId, x: Math.round(n.x), y: Math.round(n.y) })),
+l: links.map(l => ({
+a: nodes.findIndex(n => n.id === l.from),
+b: nodes.findIndex(n => n.id === l.to),
+t: l.type
+}))
+};
+const encoded = 'AE1:' + btoa(JSON.stringify(payload));
+navigator.clipboard.writeText(encoded).then(() => {
+playBeep(750, 'sine', 0.12);
+showToast('КОД ФОРМУЛИ СКОПІЙОВАНО! Надішліть його Майстру.');
+}).catch(() => {
+prompt('Скопіюйте цей код вручну:', encoded);
+});
+};
+// ================= ДЕШИФРАТОР МАЙСТРА (ПРИХОВАНА ПЕРЕВІРКА) =================
+document.getElementById('gmDecoderBtn').onclick = () => {
+document.getElementById('gmModal').classList.add('open');
+};
+function closeModal(id) {
+document.getElementById(id).classList.remove('open');
+}
+document.getElementById('decodeRunBtn').onclick = () => {
+const raw = document.getElementById('gmPasteInput').value.trim();
+const rep = document.getElementById('gmReport');
+if (!raw.startsWith('AE1:')) {
+rep.innerHTML = 'Невірний формат коду! Має починатися з AE1:';
+return;
+}
+try {
+const data = JSON.parse(atob(raw.slice(4)));
+// Відмальовуємо схему гравця на полотні Майстра
+nodes = data.n.map((item, idx) => ({
+id: 1000 + idx,
+runeId: item.r,
+x: item.x,
+y: item.y
+}));
+links = data.l.map(item => ({
+from: 1000 + item.a,
+to: 1000 + item.b,
+type: item.t
+}));
+updateStats();
+// Аналіз стабільності та хімії зв'язків
+let mana = parseInt(document.getElementById('manaStat').textContent);
+let warnings = [];
+let effects = [];
+let unstableCount = 0;
+nodes.forEach(n => {
+const r = RUNES_DB.find(x => x.id === n.runeId);
+if (r && r.dmg) effects.push(${r.name} (${r.dmg}));
+});
+// Перевірка ізольованих вузлів
+if (nodes.length > 1) {
+nodes.forEach(n => {
+const hasLink = links.some(l => l.from === n.id || l.to === n.id);
+if (!hasLink) warnings.push('⚠️ Є непідключені руни (витік ефіру!)');
+});
+}
+// Перевірка типу кожного зв'язку
+links.forEach(l => {
+const n1 = nodes.find(n => n.id === l.from);
+const n2 = nodes.find(n => n.id === l.to);
+const r1 = RUNES_DB.find(x => x.id === n1.runeId);
+const r2 = RUNES_DB.find(x => x.id === n2.runeId);
+// Мінімально необхідний зв'язок:
+let reqLink = 2;
+if (r1.id === r2.id || r1.parent === r2.parent) {
+reqLink = 1; // однакові або пряма похідна
+} else if (r1.group === 'secret' || r2.group === 'secret' || (r1.id === 'fire' && r2.id === 'water') || (r2.id === 'fire' && r1.id === 'water')) {
+reqLink = 3; // секретні або антагоністи
+}
+// Несумісні пари без проміжного елемента (наприклад земля і блискавка, або земля і органіка напряму)
+const pair = [r1.id, r2.id].sort().join('+');
+if (pair === 'earth+elec' || pair === 'fire+bio') {
+warnings.push(💥 КРИТИЧНИЙ КОНФЛІКТ: ${r1.name} + ${r2.name} вимагають проміжний стабілізатор!);
+unstableCount += 2;
+} else if (l.type < reqLink) {
+warnings.push(🔥 СЛАБКИЙ ЗВ'ЯЗОК: ${r1.name} та ${r2.name} потребують мінімум Зв'язок ${reqLink} (поставлено ${l.type}).);
+unstableCount += 1;
+}
+});
+const dc = 8 + Math.floor(mana / 15) + unstableCount * 4;
+const statusHTML = unstableCount === 0 && warnings.length === 0
+? <b style="color:var(--ok)">✅ СТАБІЛЬНА МОЛЕКУЛА</b>
+: <b style="color:var(--danger)">☣️ НЕСТАБІЛЬНА / ВИБУХОНЕБЕЗПЕЧНА (Штраф КС +${unstableCount * 4})</b>;
+rep.innerHTML = <div>Статус: ${statusHTML}</div> <div>Вартість: <b>${mana} мани</b> | Розрахункова КС: <b>${dc}</b></div> <div>Компоненти ефекту: ${effects.join(', ') || 'немає'}</div> ${warnings.length ? '<hr style="border-color:var(--border)"><div style="color:var(--warn)">' + warnings.join('<br>') + '</div>' : ''};
+} catch (e) {
+rep.innerHTML = 'Помилка розшифровки коду.';
+}
+};
+// ================= БІБЛІОТЕКА СУВОЇВ (ЗБЕРЕЖЕННЯ) =================
+function renderSavedList() {
+const listEl = document.getElementById('savedList');
+const saved = JSON.parse(localStorage.getItem('aether_blueprints') || '[]');
+listEl.innerHTML = saved.length ? '' : 'Немає збережених сувоїв.';
+saved.forEach((item, idx) => {
+const row = document.createElement('div');
+row.className = 'saved-item';
+row.innerHTML = <span><b>${item.name}</b> (${item.nodes.length} вузл.)</span> <div style="display:flex; gap:4px;"> <button class="primary" onclick="loadBlueprint(${idx})">ЗАВАНТАЖИТИ</button> <button class="danger" onclick="deleteBlueprint(${idx})">✕</button> </div>;
+listEl.appendChild(row);
+});
+}
+document.getElementById('blueprintsBtn').onclick = () => {
+renderSavedList();
+document.getElementById('blueprintsModal').classList.add('open');
+};
+document.getElementById('saveBlueprintBtn').onclick = () => {
+const name = document.getElementById('saveNameInput').value.trim();
+if (!name || nodes.length === 0) return;
+const saved = JSON.parse(localStorage.getItem('aether_blueprints') || '[]');
+saved.push({ name, nodes, links });
+localStorage.setItem('aether_blueprints', JSON.stringify(saved));
+document.getElementById('saveNameInput').value = '';
+renderSavedList();
+showToast(Сувій "${name}" збережено!);
+};
+window.loadBlueprint = (idx) => {
+const saved = JSON.parse(localStorage.getItem('aether_blueprints') || '[]');
+if (saved[idx]) {
+nodes = JSON.parse(JSON.stringify(saved[idx].nodes));
+links = JSON.parse(JSON.stringify(saved[idx].links));
+updateStats();
+closeModal('blueprintsModal');
+showToast(Завантажено: ${saved[idx].name});
+}
+};
+window.deleteBlueprint = (idx) => {
+const saved = JSON.parse(localStorage.getItem('aether_blueprints') || '[]');
+saved.splice(idx, 1);
+localStorage.setItem('aether_blueprints', JSON.stringify(saved));
+renderSavedList();
+};
+renderPalette();
 
-  function setTool(tool) {
-    currentTool = tool;
-    selectedNode = null;
-    document.querySelectorAll('.tools button').forEach(b => b.classList.remove('active'));
-    document.getElementById('tool' + tool.charAt(0).toUpperCase() + tool.slice(1)).classList.add('active');
-    renderCanvas();
-  }
 
-  function addNode(code) {
-    const svg = document.getElementById('canvas');
-    const rect = svg.getBoundingClientRect();
-    nodes.push({
-      uid: nextId++,
-      code: code,
-      x: rect.width / 2 + (Math.random() * 40 - 20),
-      y: rect.height / 2 + (Math.random() * 40 - 20)
-    });
-    renderCanvas();
-  }
 
-  function handleNodeClick(node) {
-    if (currentTool === 'del') {
-      nodes = nodes.filter(n => n.uid !== node.uid);
-      links = links.filter(l => l.from !== node.uid && l.to !== node.uid);
-      renderCanvas();
-      return;
-    }
-    if (currentTool.startsWith('link')) {
-      const power = parseInt(currentTool.replace('link', ''));
-      if (!selectedNode) {
-        selectedNode = node;
-      } else if (selectedNode.uid !== node.uid) {
-        links = links.filter(l => !((l.from === selectedNode.uid && l.to === node.uid) || (l.from === node.uid && l.to === selectedNode.uid)));
-        links.push({ from: selectedNode.uid, to: node.uid, power: power });
-        selectedNode = null;
-      } else {
-        selectedNode = null;
-      }
-      renderCanvas();
-    }
-  }
+---
 
-  function renderCanvas() {
-    const linksLayer = document.getElementById('linksLayer');
-    const nodesLayer = document.getElementById('nodesLayer');
-    linksLayer.innerHTML = '';
-    nodesLayer.innerHTML = '';
+### Шпаргалка для тебе (Майстра) по цьому коду:
+* **Пароль входу в режим ГМ:** введи `GM2012` у поле `Код руни...` і натисни `СКАН`. З'явиться червона кнопка **ДЕШИФРАТОР** і відкриються всі руни.
+* **Коди відкриття рун для гравців (видавай по сюжету):**
+  * Першооснови: `IGNIS-01` (Вогонь), `AQUA-02` (Вода), `TERRA-03` (Земля)
+  * Похідні: `THERM-11` (Тепло), `CRYO-12` (Холод), `BARO-13` (Тиск), `VOLT-14` (Іскра)
+  * Взаємодії: `AERO-21` (Повітря), `ELEC-22` (Електро), `LUX-23` (Світло), `VOID-24` (Войд)
+  * Складні: `FERR-31` (Метал), `VITA-32` (Органіка), `SONO-33` (Звук), `VECT-34` (Вектор)
+  * Секретні: `AETH-99` (Ефір), `GRAV-98` (Гравітація)
+* **Як працює Дешифратор:** гравець тисне `КОД ДЛЯ ГМ`, кидає тобі рядок `AE1:...` в чат. Ти вставляєш його у свій **ДЕШИФРАТОР**, і програма **сама малює його схему на твоєму екрані** та підсвічує, чи правильно він підібрав зв'язки (гравець цих попереджень не бачить!).
 
-    links.forEach(l => {
-      const n1 = nodes.find(n => n.uid === l.from);
-      const n2 = nodes.find(n => n.uid === l.to);
-      if (!n1 || !n2) return;
-
-      const dx = n2.x - n1.x, dy = n2.y - n1.y;
-      const len = Math.hypot(dx, dy) || 1;
-      const nx = -dy / len * 4, ny = dx / len * 4;
-
-      const offsets = l.power === 1 ? [0] : l.power === 2 ? [-0.7, 0.7] : [-1.2, 0, 1.2];
-      offsets.forEach(off => {
-        const line = document.createElementNS('http://w3.org', 'line');
-        line.setAttribute('x1', n1.x + nx * off);
-        line.setAttribute('y1', n1.y + ny * off);
-        line.setAttribute('x2', n2.x + nx * off);
-        line.setAttribute('y2', n2.y + ny * off);
-        line.setAttribute('stroke', l.power === 3 ? '#ff007f' : l.power === 2 ? '#00f0ff' : '#64748b');
-        line.setAttribute('stroke-width', '2');
-        linksLayer.appendChild(line);
-      });
-    });
-
-    nodes.forEach(n => {
-      const r = RUNE_DB[n.code];
-      const g = document.createElementNS('http://w3.org', 'g');
-      
-      const circle = document.createElementNS('http://w3.org', 'circle');
-      circle.setAttribute('cx', n.x);
-      circle.setAttribute('cy', n.y);
-      circle.setAttribute('r', 22);
-      circle.setAttribute('fill', '#131822');
-      circle.setAttribute('stroke', selectedNode && selectedNode.uid === n.uid ? '#ffffff' : r.color);
-      circle.setAttribute('class', 'node-circle');
-
-      const text = document.createElementNS('http://w3.org', 'text');
-      text.setAttribute('x', n.x);
-      text.setAttribute('y', n.y);
-      text.setAttribute('class', 'node-text');
-      text.textContent = r.id;
-
-      g.appendChild(circle);
-      g.appendChild(text);
-
-      g.addEventListener('pointerdown', (e) => {
-        e.stopPropagation();
-        if (currentTool === 'move') draggingNode = n;
-        handleNodeClick(n);
-      });
-
-      nodesLayer.appendChild(g);
-    });
-
-    updateStats();
-  }
-
-  const svg = document.getElementById('canvas');
-  svg.addEventListener('pointermove', (e) => {
-    if (!draggingNode || currentTool !== 'move') return;
-    const rect = svg.getBoundingClientRect();
-    draggingNode.x = e.clientX - rect.left;
-    draggingNode.y = e.clientY - rect.top;
-    renderCanvas();
-  });
-  window.addEventListener('pointerup', () => draggingNode = null);
-
-  function updateStats() {
-    let mana = 0;
-    nodes.forEach(n => mana += RUNE_DB[n.code].cost);
-    links.forEach(l => mana += (l.power === 1 ? 2 : l.power === 2 ? 4 : 8));
-    document.getElementById('manaCost').textContent = mana;
-    document.getElementById('nodeCount').textContent = nodes.length;
-  }
-
-  function clearCanvas() {
-    nodes = []; links = []; selectedNode = null;
-    renderCanvas();
-  }
-
-  function copyFormula() {
-    if (nodes.length === 0) return alert('Полотно порожнє!');
+<FollowUp>
+Коли завантажиш цей код і перевіриш сайт за посиланням, напиши, що хотів би докрутити в наступній версії:
+* Додати **більше рун та похідних** або змінити їхні назви/ціни під твій лор
+* Зробити **живу кімнату в реальному часі** (через безкоштовну базу Firebase), щоб ти бачив рухи гравців на екрані без копіювання коду
+* Розширити **логіку розрахунку урону та відкату** у Дешифраторі ГМ
+</FollowUp>
