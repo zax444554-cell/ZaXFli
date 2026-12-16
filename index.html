@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>AETHER-NET // ТЕРМІНАЛ НРІ</title>
+<title>AETHER-NET // ТЕРМІНАЛ</title>
 <style>
   :root {
     --bg: #070a10; --panel: #0e141f; --panel-light: #161f30;
@@ -19,19 +19,19 @@
     background: #05070c; border: 1px solid var(--border); color: var(--accent);
     padding: 8px 10px; border-radius: 4px; font-family: inherit; font-size: 13px; width: 100%;
   }
-  input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); }
   button {
     background: var(--panel-light); border: 1px solid var(--border); color: var(--text);
-    padding: 8px 12px; border-radius: 4px; font-family: inherit; font-size: 12px; cursor: pointer;
-    transition: 0.15s;
+    padding: 7px 10px; border-radius: 4px; font-family: inherit; font-size: 12px; cursor: pointer;
+    transition: 0.12s; user-select: none;
   }
-  button:active { transform: scale(0.96); }
+  button:active { transform: scale(0.95); }
   button.primary { border-color: var(--accent); color: var(--accent); background: rgba(0,240,255,0.1); }
   button.active { background: var(--accent); color: #000; font-weight: bold; }
   button.danger { border-color: var(--danger); color: var(--danger); background: rgba(255,59,92,0.08); }
   button.ok { border-color: var(--ok); color: var(--ok); background: rgba(0,230,118,0.08); }
 
-  /* AUTH SCREEN */
+  /* AUTH */
   #authScreen {
     position: fixed; inset: 0; background: var(--bg); z-index: 100;
     display: flex; align-items: center; justify-content: center; padding: 16px;
@@ -39,7 +39,6 @@
   .auth-box {
     background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
     width: 100%; max-width: 400px; padding: 20px; display: flex; flex-direction: column; gap: 12px;
-    box-shadow: 0 0 30px rgba(0, 240, 255, 0.08);
   }
   .auth-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
   .auth-tabs button { flex: 1; }
@@ -68,35 +67,58 @@
     background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 12px;
     display: flex; flex-direction: column; gap: 10px;
   }
-  .card-title { font-weight: bold; color: var(--accent); font-size: 13px; border-bottom: 1px solid var(--border); padding-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .card-title {
+    font-weight: bold; color: var(--accent); font-size: 13px; border-bottom: 1px solid var(--border);
+    padding-bottom: 6px; display: flex; justify-content: space-between; align-items: center;
+  }
 
-  /* PROFILE */
+  /* PROFILE & HP BAR */
   .profile-header { display: flex; gap: 14px; align-items: center; }
   .avatar {
     width: 76px; height: 76px; border-radius: 6px; border: 1px solid var(--accent);
     object-fit: cover; background: #05070c; flex-shrink: 0;
   }
+  .hp-bar-wrap {
+    width: 100%; height: 22px; background: #05070c; border: 1px solid var(--border);
+    border-radius: 4px; overflow: hidden; position: relative; margin-top: 6px;
+  }
+  .hp-bar-fill {
+    height: 100%; background: var(--ok); transition: width 0.35s ease, background 0.35s ease;
+  }
+  .hp-bar-text {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: bold; color: #fff; text-shadow: 0 1px 3px #000;
+  }
+
   .vitals-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
   .vital-box { background: #090d16; border: 1px solid var(--border); padding: 8px; border-radius: 5px; text-align: center; }
-  .vital-controls { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 6px; }
-  .vital-controls button { padding: 4px 10px; font-weight: bold; }
-  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(95px, 1fr)); gap: 8px; }
   .stat-cell { background: #090d16; border: 1px solid var(--border); padding: 8px; border-radius: 4px; text-align: center; }
   .stat-cell b { display: block; font-size: 16px; color: var(--accent); margin-top: 2px; }
+  .stat-cell.locked { opacity: 0.45; border-style: dashed; }
+  .stat-cell.locked b { color: var(--muted); font-size: 13px; }
 
-  /* INVENTORY */
+  /* GM MOUSE CONTROLS */
+  .gm-control-row {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px;
+    background: #090d16; border: 1px solid var(--border); padding: 8px; border-radius: 5px;
+  }
+  .gm-btn-group { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+  .gm-btn-group button { padding: 5px 7px; font-size: 11px; font-weight: bold; min-width: 34px; }
+  .gm-val-display { min-width: 48px; text-align: center; font-weight: bold; font-size: 14px; color: var(--accent); }
+
+  /* INVENTORY & CHIPS */
   .inv-item {
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
     background: #090d16; border: 1px solid var(--border); padding: 8px 10px; border-radius: 4px;
   }
   .inv-actions { display: flex; align-items: center; gap: 6px; }
-
-  /* GM MATRIX & LOGS */
-  .rune-chip {
-    display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; margin: 3px;
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px; padding: 6px 9px; margin: 3px;
     border-radius: 4px; border: 1px solid var(--border); background: #090d16; font-size: 11px; cursor: pointer;
+    user-select: none;
   }
-  .rune-chip.unlocked { border-color: var(--ok); background: rgba(0,230,118,0.12); color: #fff; }
+  .chip.unlocked { border-color: var(--ok); background: rgba(0,230,118,0.14); color: #fff; }
   .log-entry {
     background: #090d16; border-left: 3px solid var(--warn); padding: 8px 10px;
     border-radius: 4px; font-size: 12px; display: flex; flex-direction: column; gap: 6px;
@@ -104,7 +126,7 @@
   .log-entry.resolved { border-left-color: var(--muted); opacity: 0.65; }
   .log-entry.spell { border-left-color: var(--accent); }
 
-  /* CAD SPECIFIC */
+  /* CAD */
   .cad-subbar {
     background: #0a0f18; border-bottom: 1px solid var(--border);
     padding: 6px 10px; display: flex; justify-content: space-between; align-items: center;
@@ -143,26 +165,22 @@
       <button id="tabGmBtn" onclick="switchAuthTab('gm')">ГМ</button>
     </div>
 
-    <!-- ВХІД ГРАВЦЯ -->
     <div id="formLogin" style="display:flex; flex-direction:column; gap:10px;">
-      <input type="text" id="loginNick" placeholder="Ваш нікнейм (логін)">
-      <input type="password" id="loginPass" placeholder="Ваш пароль">
-      <button class="primary" onclick="loginPlayer()">УВІЙТИ В СИСТЕМУ</button>
+      <input type="text" id="loginNick" placeholder="Логін">
+      <input type="password" id="loginPass" placeholder="Пароль">
+      <button class="primary" onclick="loginPlayer()">УВІЙТИ</button>
     </div>
 
-    <!-- РЕЄСТРАЦІЯ ПО ХЕШУ ВІД ГМ -->
     <div id="formReg" style="display:none; flex-direction:column; gap:10px;">
-      <div style="font-size:11px; color:var(--muted);">Введіть інвайт-хеш, який видав Майстер, та придумайте дані для входу:</div>
-      <input type="text" id="regHash" placeholder="Хеш від ГМ (напр. NORN-8A2F)">
-      <input type="text" id="regNick" placeholder="Придумайте логін (нік)">
+      <input type="text" id="regHash" placeholder="Код активації">
+      <input type="text" id="regNick" placeholder="Придумайте логін">
       <input type="password" id="regPass" placeholder="Придумайте пароль">
-      <button class="ok" onclick="registerWithHash()">ІНІЦІАЛІЗУВАТИ ПЕРСОНАЖА</button>
+      <button class="ok" onclick="registerWithHash()">АКТИВУВАТИ</button>
     </div>
 
-    <!-- ВХІД ГМ -->
     <div id="formGm" style="display:none; flex-direction:column; gap:10px;">
-      <input type="password" id="gmPassInput" placeholder="Майстер-пароль ГМ">
-      <button class="danger" onclick="loginGM()">УВІЙТИ ЯК МАЙСТЕР (GM)</button>
+      <input type="password" id="gmPassInput" placeholder="Пароль доступу">
+      <button class="danger" onclick="loginGM()">УВІЙТИ</button>
     </div>
   </div>
 </div>
@@ -188,8 +206,8 @@
 </nav>
 
 <nav class="main-tabs" id="gmNav" style="display:none;">
-  <button class="active" onclick="openTab('gm-logs', this)">ПОДІЇ / ЛОГ</button>
-  <button onclick="openTab('gm-players', this)">ГРАВЦІ ТА РУНИ</button>
+  <button class="active" onclick="openTab('gm-logs', this)">ПОДІЇ</button>
+  <button onclick="openTab('gm-players', this)">ГРАВЦІ</button>
   <button onclick="openTab('gm-create', this)">СТВОРИТИ ХЕШ</button>
   <button onclick="openTab('cad', this)">ДЕШИФРАТОР</button>
   <button onclick="openTab('settings', this)">МЕНЮ</button>
@@ -199,47 +217,36 @@
 <div id="view-profile" class="view active">
   <div class="card">
     <div class="profile-header">
-      <img id="pAvatar" class="avatar" src="https://api.dicebear.com/7.x/bottts/svg?seed=hero" alt="avatar">
-      <div>
-        <div style="font-size:11px; color:var(--ok);" id="pWelcome">СИСТЕМА ІДЕНТИФІКУВАЛА ВАС</div>
-        <div style="font-size:18px; font-weight:bold; color:var(--accent);" id="pCharName">Ім'я Персонажа</div>
-        <div style="font-size:12px; color:var(--muted);" id="pCharClass">Клас / Раса / Рівень</div>
+      <img id="pAvatar" class="avatar" src="" alt="avatar">
+      <div style="flex:1;">
+        <div style="font-size:11px; color:var(--ok);" id="pWelcome">ІДЕНТИФІКАЦІЮ ПІДТВЕРДЖЕНО</div>
+        <div style="font-size:18px; font-weight:bold; color:var(--accent);" id="pCharName"></div>
+        <div style="font-size:12px; color:var(--muted);" id="pCharClass"></div>
+      </div>
+    </div>
+
+    <!-- СМУЖКА ЗДОРОВ'Я (ЛИШЕ ВІДСОТОК ДЛЯ ГРАВЦЯ) -->
+    <div>
+      <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted);">
+        <span>ЖИТТЄЗДАТНІСТЬ</span>
+        <span id="pHpExactHint"></span>
+      </div>
+      <div class="hp-bar-wrap">
+        <div class="hp-bar-fill" id="pHpBarFill" style="width:100%;"></div>
+        <div class="hp-bar-text" id="pHpBarText">100%</div>
       </div>
     </div>
   </div>
 
-  <div class="card">
-    <div class="card-title">ПОТОЧНІ РЕСУРСИ</div>
-    <div class="vitals-grid">
-      <div class="vital-box">
-        <div style="font-size:11px; color:var(--danger);">ЗДОРОВ'Я (HP)</div>
-        <div style="font-size:18px; font-weight:bold; margin-top:4px;"><span id="pHp">0</span> / <span id="pMaxHp">0</span></div>
-        <div class="vital-controls">
-          <button class="danger" onclick="changeVital('hp', -1)">-1</button>
-          <button class="ok" onclick="changeVital('hp', 1)">+1</button>
-        </div>
-      </div>
-      <div class="vital-box">
-        <div style="font-size:11px; color:var(--accent);">МАНА / ЕФІР</div>
-        <div style="font-size:18px; font-weight:bold; margin-top:4px;"><span id="pMana">0</span> / <span id="pMaxMana">0</span></div>
-        <div class="vital-controls">
-          <button class="danger" onclick="changeVital('mana', -1)">-1</button>
-          <button class="ok" onclick="changeVital('mana', 1)">+1</button>
-        </div>
-      </div>
-      <div class="vital-box">
-        <div style="font-size:11px; color:var(--warn);">ЗОЛОТО / КРЕДИТИ</div>
-        <div style="font-size:18px; font-weight:bold; margin-top:4px;"><span id="pGold">0</span></div>
-        <div class="vital-controls">
-          <button class="danger" onclick="changeVital('gold', -1)">-1</button>
-          <button class="ok" onclick="changeVital('gold', 1)">+1</button>
-        </div>
-      </div>
-    </div>
+  <!-- РЕСУРСИ (ПОКАЗУЮТЬСЯ ЛИШЕ ЯКЩО ВІДКРИТІ ГМ) -->
+  <div class="card" id="pVitalsCard" style="display:none;">
+    <div class="card-title">ВІДОМІ РЕСУРСИ</div>
+    <div class="vitals-grid" id="pVitalsGrid"></div>
   </div>
 
+  <!-- 7 ХАРАКТЕРИСТИК -->
   <div class="card">
-    <div class="card-title">ХАРАКТЕРИСТИКИ</div>
+    <div class="card-title">ПАРАМЕТРИ ОРГАНІЗМУ ТА СВІДОМОСТІ</div>
     <div class="stats-grid" id="pStatsGrid"></div>
   </div>
 </div>
@@ -247,17 +254,16 @@
 <!-- ВКЛАДКА 2: ІНВЕНТАР -->
 <div id="view-inv" class="view">
   <div class="card">
-    <div class="card-title">ДОДАТИ ПРЕДМЕТ В ІНВЕНТАР</div>
+    <div class="card-title">ДОДАТИ ПРЕДМЕТ</div>
     <div style="display:flex; gap:6px;">
-      <input type="text" id="newItemName" placeholder="Назва (напр. Зілля лікування)" style="flex:2;">
+      <input type="text" id="newItemName" placeholder="Назва предмета" style="flex:2;">
       <input type="number" id="newItemQty" value="1" min="1" style="width:65px;">
       <button class="primary" onclick="playerAddItem()">+ ВЗЯТИ</button>
     </div>
-    <div style="font-size:11px; color:var(--muted);">* Усі зміни автоматично фіксуються в журналі Майстра.</div>
   </div>
 
   <div class="card">
-    <div class="card-title">ВМІСТ РЮКЗАКА</div>
+    <div class="card-title">ІНВЕНТАР</div>
     <div id="invList" style="display:flex; flex-direction:column; gap:6px;"></div>
   </div>
 </div>
@@ -265,7 +271,7 @@
 <!-- ВКЛАДКА 3: AETHER-CAD -->
 <div id="view-cad" class="view">
   <div class="cad-subbar">
-    <div>МАНА: <b id="manaStat">0</b> | ВУЗЛІВ: <b id="nodesStat">0</b> | ЗВ'ЯЗКІВ: <b id="linksStat">0</b></div>
+    <div>МАНА: <b id="manaStat">???</b> | ВУЗЛІВ: <b id="nodesStat">0</b> | ЗВ'ЯЗКІВ: <b id="linksStat">0</b></div>
     <div style="display:flex; gap:5px;">
       <button class="primary" onclick="sendSpellToGM()">ВІДПРАВИТИ ГМ</button>
       <button class="danger" onclick="clearBoard()">ОЧИСТИТИ</button>
@@ -289,26 +295,26 @@
   </div>
 </div>
 
-<!-- ВКЛАДКА 4: ЖУРНАЛ / НОТАТКИ -->
+<!-- ВКЛАДКА 4: ЖУРНАЛ -->
 <div id="view-notes" class="view">
   <div class="card">
-    <div class="card-title">ЗАВДАННЯ ВІД МАЙСТРА</div>
-    <div id="globalQuestsBox" style="font-size:13px; white-space:pre-wrap; line-height:1.4;">Завантаження...</div>
+    <div class="card-title">ЗАВДАННЯ</div>
+    <div id="globalQuestsBox" style="font-size:13px; white-space:pre-wrap; line-height:1.4;"></div>
   </div>
   <div class="card">
-    <div class="card-title">ОСОБИСТІ НОТАТКИ ПЕРСОНАЖА</div>
-    <textarea id="playerNotesArea" rows="6" placeholder="Ваші записи, імена NPC, підказки..."></textarea>
-    <button class="primary" onclick="savePlayerNotes()">ЗБЕРЕГТИ НОТАТКИ</button>
+    <div class="card-title">ОСОБИСТІ НОТАТКИ</div>
+    <textarea id="playerNotesArea" rows="6" placeholder="Нотатки..."></textarea>
+    <button class="primary" onclick="savePlayerNotes()">ЗБЕРЕГТИ</button>
   </div>
 </div>
 
-<!-- ВКЛАДКА 5: МЕНЮ ТА НАЛАШТУВАННЯ -->
+<!-- ВКЛАДКА 5: МЕНЮ -->
 <div id="view-settings" class="view">
   <div class="card">
-    <div class="card-title">АУДІО-СУПРОВІД (ЕМБІЄНТ)</div>
+    <div class="card-title">АУДІО-СУПРОВІД</div>
     <div style="display:flex; justify-content:space-between; align-items:center;">
-      <span>Фоновий синтезатор терміналу</span>
-      <button id="settingsSoundBtn" class="primary" onclick="toggleSound()">УВІМКНУТИ ЗВУК</button>
+      <span>Фоновий ембієнт</span>
+      <button id="settingsSoundBtn" class="primary" onclick="toggleSound()">УВІМКНУТИ</button>
     </div>
     <div style="display:flex; align-items:center; gap:10px; margin-top:6px;">
       <span style="font-size:12px;">Гучність:</span>
@@ -317,94 +323,103 @@
   </div>
 
   <div class="card" id="playerProfileSettings">
-    <div class="card-title">ЗОВНІШНІСТЬ ПЕРСОНАЖА</div>
-    <input type="text" id="newAvatarUrl" placeholder="Вставте пряме посилання на фото (URL)">
-    <button class="primary" onclick="updateAvatar()">ОНОВИТИ ФОТО</button>
+    <div class="card-title">ЗОБРАЖЕННЯ ПРОФІЛЮ</div>
+    <input type="text" id="newAvatarUrl" placeholder="URL зображення">
+    <button class="primary" onclick="updateAvatar()">ОНОВИТИ</button>
   </div>
 
   <div class="card" id="gmQuestSettings" style="display:none;">
-    <div class="card-title">ГЛОБАЛЬНА ДОШКА ЗАВДАНЬ ДЛЯ ВСІХ ГРАВЦІВ</div>
-    <textarea id="gmGlobalQuestInput" rows="5" placeholder="Текст квестів, оголошень, правил..."></textarea>
-    <button class="ok" onclick="saveGlobalQuests()">ОНОВИТИ ДЛЯ ВСІХ</button>
+    <div class="card-title">ДОШКА ЗАВДАНЬ ДЛЯ ГРАВЦІВ</div>
+    <textarea id="gmGlobalQuestInput" rows="5" placeholder="Текст завдань..."></textarea>
+    <button class="ok" onclick="saveGlobalQuests()">ОНОВИТИ</button>
   </div>
 </div>
 
-<!-- GM ВКЛАДКА 1: ЖИВИЙ ЛОГ ПОДІЙ -->
+<!-- GM ВКЛАДКА 1: ЖИВИЙ ЛОГ -->
 <div id="view-gm-logs" class="view">
   <div class="card">
     <div class="card-title">
-      <span>ЖИВИЙ ПОТІК ДІЙ ГРАВЦІВ</span>
-      <button class="danger" onclick="clearGmLogs()" style="padding:4px 8px; font-size:10px;">ОЧИСТИТИ ЛОГ</button>
+      <span>ПОТІК ДІЙ</span>
+      <button class="danger" onclick="clearGmLogs()" style="padding:4px 8px; font-size:10px;">ОЧИСТИТИ</button>
     </div>
-    <div id="gmLogsList" style="display:flex; flex-direction:column; gap:8px;">
-      <div style="color:var(--muted); font-size:12px;">Очікування дій від гравців...</div>
-    </div>
+    <div id="gmLogsList" style="display:flex; flex-direction:column; gap:8px;"></div>
   </div>
 </div>
 
-<!-- GM ВКЛАДКА 2: КЕРУВАННЯ ГРАВЦЯМИ ТА РУНАМИ -->
+<!-- GM ВКЛАДКА 2: ПУЛЬТ КЕРУВАННЯ ГРАВЦЯМИ МИШКОЮ -->
 <div id="view-gm-players" class="view">
   <div class="card">
-    <div class="card-title">ОБЕРІТЬ ГРАВЦЯ ДЛЯ РЕДАГУВАННЯ</div>
+    <div class="card-title">ОБЕРІТЬ ГРАВЦЯ</div>
     <select id="gmPlayerSelect" onchange="renderSelectedPlayerGM()"></select>
   </div>
 
   <div id="gmPlayerEditor" style="display:none; flex-direction:column; gap:12px;">
+    <!-- ШВИДКІ КНОПКИ РЕСУРСІВ ДЛЯ МИШКИ -->
     <div class="card">
-      <div class="card-title">РЕСУРСИ ТА СТАТИ</div>
-      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
-        <div><small>HP:</small><input type="number" id="gmEditHp"></div>
-        <div><small>Мана:</small><input type="number" id="gmEditMana"></div>
-        <div><small>Золото:</small><input type="number" id="gmEditGold"></div>
-      </div>
-      <button class="ok" onclick="gmSavePlayerVitals()">ЗАСТОСУВАТИ РЕСУРСИ</button>
+      <div class="card-title">КЕРУВАННЯ РЕСУРСАМИ (В ОДИН КЛІК)</div>
+      <div id="gmVitalsMousePanel" style="display:flex; flex-direction:column; gap:6px;"></div>
     </div>
 
+    <!-- КЕРУВАННЯ 7 ХАРАКТЕРИСТИКАМИ + ВИДИМІСТЬ -->
+    <div class="card">
+      <div class="card-title">7 ХАРАКТЕРИСТИК ТА ЇХ ВІДКРИТТЯ ГРАВЦЮ</div>
+      <div style="font-size:11px; color:var(--muted);">Кнопка зліва (око) вмикає/вимикає видимість параметра для гравця:</div>
+      <div id="gmStatsMousePanel" style="display:flex; flex-direction:column; gap:6px;"></div>
+    </div>
+
+    <!-- ТУМБЛЕРИ ВИДИМОСТІ ІНШИХ ДАНИХ -->
+    <div class="card">
+      <div class="card-title">ДОЗВОЛИ НА ІНФОРМАЦІЮ</div>
+      <div id="gmVisibilityChips"></div>
+    </div>
+
+    <!-- ІНВЕНТАР ГРАВЦЯ -->
     <div class="card">
       <div class="card-title">ІНВЕНТАР ГРАВЦЯ</div>
       <div style="display:flex; gap:6px;">
-        <input type="text" id="gmGiveItemName" placeholder="Видати предмет...">
+        <input type="text" id="gmGiveItemName" placeholder="Предмет">
         <input type="number" id="gmGiveItemQty" value="1" style="width:65px;">
         <button class="ok" onclick="gmGiveItem()">ВИДАТИ</button>
       </div>
       <div id="gmPlayerInvList" style="display:flex; flex-direction:column; gap:5px; margin-top:6px;"></div>
     </div>
 
+    <!-- РУНИ ТА КОНТУРИ -->
     <div class="card">
-      <div class="card-title">ДИСТАНЦІЙНИЙ ДОСТУП ДО РУН ТА КОНТУРІВ</div>
-      <div style="font-size:11px; color:var(--muted);">Натисніть на елемент, щоб миттєво відкрити або заблокувати його для цього гравця:</div>
-      <div style="font-weight:bold; font-size:11px; color:var(--accent); margin-top:4px;">КОНТУРИ ЗВ'ЯЗКУ:</div>
+      <div class="card-title">ДОСТУП ДО РУН ТА КОНТУРІВ</div>
+      <div style="font-weight:bold; font-size:11px; color:var(--accent);">КОНТУРИ:</div>
       <div id="gmLinksMatrix"></div>
-      <div style="font-weight:bold; font-size:11px; color:var(--accent); margin-top:6px;">РУНИ ЕЛЕМЕНТІВ:</div>
+      <div style="font-weight:bold; font-size:11px; color:var(--accent); margin-top:6px;">РУНИ:</div>
       <div id="gmRunesMatrix"></div>
     </div>
   </div>
 </div>
 
-<!-- GM ВКЛАДКА 3: СТВОРЕННЯ ІНВАЙТ-ХЕШУ -->
+<!-- GM ВКЛАДКА 3: СТВОРЕННЯ ХЕШУ -->
 <div id="view-gm-create" class="view">
   <div class="card">
-    <div class="card-title">СТВОРИТИ ЗАГОТОВКУ ПЕРСОНАЖА (ХЕШ)</div>
-    <input type="text" id="newCharName" placeholder="Ім'я персонажа (напр. Норн)">
-    <input type="text" id="newCharClass" placeholder="Клас / Раса (напр. Паладин / Людина)">
-    <input type="text" id="newCharAvatar" placeholder="URL аватарки (необов'язково)">
+    <div class="card-title">НОВИЙ ПЕРСОНАЖ (ГЕНЕРАЦІЯ КОДУ)</div>
+    <input type="text" id="newCharName" placeholder="Ім'я персонажа">
+    <input type="text" id="newCharClass" placeholder="Клас / Походження">
+    <input type="text" id="newCharAvatar" placeholder="URL зображення (необов'язково)">
     <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
       <div><small>Макс HP:</small><input type="number" id="newCharHp" value="30"></div>
       <div><small>Макс Мана:</small><input type="number" id="newCharMana" value="20"></div>
-      <div><small>Золото:</small><input type="number" id="newCharGold" value="50"></div>
+      <div><small>Золото:</small><input type="number" id="newCharGold" value="0"></div>
     </div>
-    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;">
-      <div><small>СИЛ:</small><input type="number" id="stStr" value="14"></div>
-      <div><small>СПР:</small><input type="number" id="stDex" value="12"></div>
-      <div><small>СТА:</small><input type="number" id="stCon" value="14"></div>
+    <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px;">
+      <div><small>СИЛ:</small><input type="number" id="stStr" value="10"></div>
+      <div><small>СПР:</small><input type="number" id="stDex" value="10"></div>
+      <div><small>СТА:</small><input type="number" id="stCon" value="10"></div>
       <div><small>ІНТ:</small><input type="number" id="stInt" value="10"></div>
-      <div><small>МУД:</small><input type="number" id="stWis" value="12"></div>
-      <div><small>ХАР:</small><input type="number" id="stCha" value="15"></div>
+      <div><small>МУД:</small><input type="number" id="stWis" value="10"></div>
+      <div><small>ХАР:</small><input type="number" id="stCha" value="10"></div>
+      <div><small style="color:var(--accent)">ВОЛЯ:</small><input type="number" id="stWil" value="10"></div>
     </div>
-    <input type="text" id="newCharStartItems" placeholder="Стартові речі через кому (Меч, Щит, Зілля лікування)">
-    <button class="primary" onclick="createInviteHash()">ЗГЕНЕРУВАТИ ХЕШ ДЛЯ ГРАВЦЯ</button>
+    <input type="text" id="newCharStartItems" placeholder="Стартові речі через кому">
+    <button class="primary" onclick="createInviteHash()">ЗГЕНЕРУВАТИ КОД</button>
     <div id="generatedHashBox" style="display:none; background:#090d16; border:1px solid var(--ok); padding:10px; border-radius:4px; text-align:center;">
-      <div style="font-size:11px; color:var(--muted);">Передайте цей код гравцю для реєстрації:</div>
+      <div style="font-size:11px; color:var(--muted);">Код для передачі гравцю:</div>
       <div id="generatedHashVal" style="font-size:20px; font-weight:bold; color:var(--ok); margin:6px 0; user-select:all;"></div>
     </div>
   </div>
@@ -445,13 +460,30 @@ try {
     }
   });
 } catch (e) {
-  document.getElementById('dbStatus').textContent = 'ПОМИЛКА КОНФІГУРАЦІЇ FIREBASE';
+  document.getElementById('dbStatus').textContent = 'ПОМИЛКА FIREBASE CONFIG';
   document.getElementById('dbStatus').style.color = 'var(--danger)';
 }
 
 // ==========================================
-// 2. БАЗА РУН І КОНТУРІВ (AETHER-CAD)
+// 2. ДОВІДНИКИ 7 ХАРАКТЕРИСТИК ТА РУН
 // ==========================================
+const STAT_LIST = [
+  { key: 'str', label: 'СИЛА' },
+  { key: 'dex', label: 'СПРИТНІСТЬ' },
+  { key: 'con', label: 'СТАТУРА' },
+  { key: 'int', label: 'ІНТЕЛЕКТ' },
+  { key: 'wis', label: 'МУДРІСТЬ' },
+  { key: 'cha', label: 'ХАРИЗМА' },
+  { key: 'wil', label: 'ВОЛЯ' }
+];
+
+const VIS_FLAGS = [
+  { key: 'showExactHp', label: 'Точні цифри HP' },
+  { key: 'showMana',    label: 'Шкала Мани' },
+  { key: 'showGold',    label: 'Золото' },
+  { key: 'showCadMana', label: 'Вартість мани в AETHER-CAD' }
+];
+
 const LINKS_DB = [
   { id: 'l1', type: 1, name: 'Звязок 1', cost: 3,   color: '#00f0ff' },
   { id: 'l2', type: 2, name: 'Звязок 2', cost: 8,   color: '#ffb800' },
@@ -460,39 +492,39 @@ const LINKS_DB = [
 ];
 
 const RUNES_DB = [
-  { id: 'fire',  name: 'Вогонь',     cost: 12,   color: '#ff5722', group: 'prime',   family: 'fire',  opp: 'water', dmg: '1d6 вогню' },
-  { id: 'water', name: 'Вода',       cost: 12,   color: '#00bcd4', group: 'prime',   family: 'water', opp: 'fire',  dmg: '1d4 гідроудару' },
-  { id: 'earth', name: 'Земля',      cost: 12,   color: '#8d6e63', group: 'prime',   family: 'earth', opp: 'air',   dmg: '1d6 дроблення' },
-  { id: 'heat',  name: 'Тепло',      cost: 4,    color: '#ff9800', group: 'derived', family: 'fire',  opp: 'cold',  dmg: '+2 вогню' },
-  { id: 'smoke', name: 'Дим',        cost: 4,    color: '#90a4ae', group: 'derived', family: 'fire',  opp: '',      dmg: 'завіса 10 фт.' },
-  { id: 'cold',  name: 'Холод',      cost: 4,    color: '#80deea', group: 'derived', family: 'water', opp: 'heat',  dmg: '1d4 холоду' },
-  { id: 'flow',  name: 'Плинність',  cost: 4,    color: '#4dd0e1', group: 'derived', family: 'water', opp: 'dense', dmg: 'прискорення +10 фт.' },
-  { id: 'dense', name: 'Щільність',  cost: 4,    color: '#a1887f', group: 'derived', family: 'earth', opp: 'flow',  dmg: 'вага / опір +2' },
-  { id: 'dust',  name: 'Пил',        cost: 4,    color: '#bcaaa4', group: 'derived', family: 'earth', opp: '',      dmg: 'засліплення 5 фт.' },
-  { id: 'press', name: 'Тиск',       cost: 4,    color: '#b0bec5', group: 'derived', family: 'air',   opp: '',      dmg: 'відштовхування 10 фт.' },
-  { id: 'spark', name: 'Іскра',      cost: 4,    color: '#ffee58', group: 'derived', family: 'elec',  opp: '',      dmg: '1d4 блискавки' },
-  { id: 'shad',  name: 'Тінь',       cost: 4,    color: '#7986cb', group: 'derived', family: 'light', opp: 'light', dmg: 'темрява 10 фт.' },
-  { id: 'air',   name: 'Повітря',    cost: 16,   color: '#cfd8dc', group: 'energy',  family: 'air',   opp: 'earth', dmg: 'радіус +10 фт.' },
-  { id: 'elec',  name: 'Електро',    cost: 16,   color: '#ffea00', group: 'energy',  family: 'elec',  opp: '',      dmg: '1d8 блискавки' },
-  { id: 'light', name: 'Світло',     cost: 16,   color: '#ffffff', group: 'energy',  family: 'light', opp: 'shad',  dmg: 'спалах 15 фт.' },
-  { id: 'magn',  name: 'Магнетизм',  cost: 16,   color: '#5c6bc0', group: 'energy',  family: 'elec',  opp: '',      dmg: 'притягнення 15 фт.' },
-  { id: 'metal', name: 'Метал',      cost: 22,   color: '#78909c', group: 'complex', family: 'earth', opp: '',      dmg: '1d8 пробиття' },
-  { id: 'acid',  name: 'Кислота',    cost: 22,   color: '#c6ff00', group: 'complex', family: 'water', opp: '',      dmg: '1d8 розїдання' },
-  { id: 'bio',   name: 'Органіка',   cost: 22,   color: '#4caf50', group: 'complex', family: 'bio',   opp: 'void',  dmg: 'біо-вплив 1d6' },
-  { id: 'sound', name: 'Звук',       cost: 22,   color: '#26a69a', group: 'complex', family: 'air',   opp: '',      dmg: '1d6 звуку (хвиля 15 фт.)' },
-  { id: 'vect',  name: 'Вектор',     cost: 22,   color: '#42a5f5', group: 'complex', family: 'vect',  opp: '',      dmg: 'дальність +50 фт.' },
-  { id: 'void',  name: 'Войд',       cost: 800,  color: '#9c27b0', group: 'secret',  family: 'void',  opp: 'bio',   dmg: '3d10 анігіляції' },
-  { id: 'ether', name: 'Ефір',       cost: 1000, color: '#00f0ff', group: 'secret',  family: 'ether', opp: '',      dmg: 'абсолютний каталізатор' },
-  { id: 'grav',  name: 'Гравітація', cost: 1500, color: '#673ab7', group: 'secret',  family: 'grav',  opp: '',      dmg: '4d10 силового (радіус 30 фт.)' },
-  { id: 'space', name: 'Простір',    cost: 1800, color: '#2979ff', group: 'secret',  family: 'space', opp: '',      dmg: 'викривлення простору (60 фт.)' },
-  { id: 'soul',  name: 'Душа',       cost: 2000, color: '#ff1744', group: 'secret',  family: 'soul',  opp: '',      dmg: 'вплив на свідомість/волю' },
-  { id: 'time',  name: 'Час',        cost: 3000, color: '#ffd740', group: 'secret',  family: 'time',  opp: '',      dmg: 'темпоральна аномалія' }
+  { id: 'fire',  name: 'Вогонь',     cost: 12,   color: '#ff5722' },
+  { id: 'water', name: 'Вода',       cost: 12,   color: '#00bcd4' },
+  { id: 'earth', name: 'Земля',      cost: 12,   color: '#8d6e63' },
+  { id: 'heat',  name: 'Тепло',      cost: 4,    color: '#ff9800' },
+  { id: 'smoke', name: 'Дим',        cost: 4,    color: '#90a4ae' },
+  { id: 'cold',  name: 'Холод',      cost: 4,    color: '#80deea' },
+  { id: 'flow',  name: 'Плинність',  cost: 4,    color: '#4dd0e1' },
+  { id: 'dense', name: 'Щільність',  cost: 4,    color: '#a1887f' },
+  { id: 'dust',  name: 'Пил',        cost: 4,    color: '#bcaaa4' },
+  { id: 'press', name: 'Тиск',       cost: 4,    color: '#b0bec5' },
+  { id: 'spark', name: 'Іскра',      cost: 4,    color: '#ffee58' },
+  { id: 'shad',  name: 'Тінь',       cost: 4,    color: '#7986cb' },
+  { id: 'air',   name: 'Повітря',    cost: 16,   color: '#cfd8dc' },
+  { id: 'elec',  name: 'Електро',    cost: 16,   color: '#ffea00' },
+  { id: 'light', name: 'Світло',     cost: 16,   color: '#ffffff' },
+  { id: 'magn',  name: 'Магнетизм',  cost: 16,   color: '#5c6bc0' },
+  { id: 'metal', name: 'Метал',      cost: 22,   color: '#78909c' },
+  { id: 'acid',  name: 'Кислота',    cost: 22,   color: '#c6ff00' },
+  { id: 'bio',   name: 'Органіка',   cost: 22,   color: '#4caf50' },
+  { id: 'sound', name: 'Звук',       cost: 22,   color: '#26a69a' },
+  { id: 'vect',  name: 'Вектор',     cost: 22,   color: '#42a5f5' },
+  { id: 'void',  name: 'Войд',       cost: 800,  color: '#9c27b0' },
+  { id: 'ether', name: 'Ефір',       cost: 1000, color: '#00f0ff' },
+  { id: 'grav',  name: 'Гравітація', cost: 1500, color: '#673ab7' },
+  { id: 'space', name: 'Простір',    cost: 1800, color: '#2979ff' },
+  { id: 'soul',  name: 'Душа',       cost: 2000, color: '#ff1744' },
+  { id: 'time',  name: 'Час',        cost: 3000, color: '#ffd740' }
 ];
 
 // ==========================================
-// 3. СТАН СЕСІЇ ТА АВТОРИЗАЦІЯ
+// 3. АВТОРИЗАЦІЯ
 // ==========================================
-let currentUser = null; // нікнейм гравця або 'GM'
+let currentUser = null;
 let playerData = null;
 let allPlayersCache = {};
 
@@ -522,33 +554,36 @@ function switchAuthTab(tab) {
 }
 
 async function registerWithHash() {
+  if (!db) return showToast('Немає з’єднання з базою!', 'var(--danger)');
   const hash = document.getElementById('regHash').value.trim().toUpperCase();
   const nick = document.getElementById('regNick').value.trim().toLowerCase();
   const pass = document.getElementById('regPass').value;
 
   if (!hash || !nick || !pass) return showToast('Заповніть усі поля!', 'var(--warn)');
-  if (!/^[a-z0-9_]+$/.test(nick)) return showToast('Логін: лише англ. літери, цифри та _', 'var(--warn)');
+  if (!/^[a-z0-9_]+$/.test(nick)) return showToast('Логін: лише латиниця, цифри та _', 'var(--warn)');
 
   const inviteSnap = await db.ref('invites/' + hash).once('value');
-  if (!inviteSnap.exists()) return showToast('Невірний або вже використаний хеш!', 'var(--danger)');
+  if (!inviteSnap.exists()) return showToast('Невірний або використаний код!', 'var(--danger)');
 
   const userSnap = await db.ref('users/' + nick).once('value');
-  if (userSnap.exists()) return showToast('Цей логін вже зайнятий!', 'var(--danger)');
+  if (userSnap.exists()) return showToast('Логін вже зайнятий!', 'var(--danger)');
 
-  const template = inviteSnap.val();
+  const tpl = inviteSnap.val();
   const passHash = await hashText(pass);
 
+  // За замовчуванням усі 7 характеристик та мана приховані від гравця
   const newProfile = {
-    nick: nick,
-    passHash: passHash,
-    charName: template.charName,
-    charClass: template.charClass,
-    avatar: template.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${nick}`,
-    hp: template.hp, maxHp: template.hp,
-    mana: template.mana, maxMana: template.mana,
-    gold: template.gold,
-    stats: template.stats,
-    inventory: template.inventory || [],
+    nick, passHash,
+    charName: tpl.charName,
+    charClass: tpl.charClass,
+    avatar: tpl.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${nick}`,
+    hp: tpl.hp, maxHp: tpl.hp,
+    mana: tpl.mana, maxMana: tpl.mana,
+    gold: tpl.gold,
+    stats: tpl.stats,
+    visibleStats: { str: false, dex: false, con: false, int: false, wis: false, cha: false, wil: false },
+    visibility: { showExactHp: false, showMana: false, showGold: false, showCadMana: false },
+    inventory: tpl.inventory || [],
     unlockedRunes: [],
     unlockedLinks: ['l1'],
     notes: ''
@@ -559,10 +594,11 @@ async function registerWithHash() {
 
   localStorage.setItem('nri_session', JSON.stringify({ role: 'player', nick, passHash }));
   startPlayerSession(nick);
-  showToast(`Ідентифікацію пройдено! Вітаємо, ${template.charName}!`, 'var(--ok)');
+  showToast(`Ідентифікацію пройдено: ${tpl.charName}`, 'var(--ok)');
 }
 
 async function loginPlayer() {
+  if (!db) return showToast('Немає з’єднання з базою!', 'var(--danger)');
   const nick = document.getElementById('loginNick').value.trim().toLowerCase();
   const pass = document.getElementById('loginPass').value;
   if (!nick || !pass) return showToast('Введіть логін і пароль', 'var(--warn)');
@@ -590,7 +626,7 @@ function logout() {
 }
 
 // ==========================================
-// 4. СЕСІЯ ГРАВЦЯ (REAL-TIME СИНХРОНІЗАЦІЯ)
+// 4. СЕСІЯ ГРАВЦЯ (СМУЖКА HP % + ТУМАН ВІЙНИ)
 // ==========================================
 function startPlayerSession(nick) {
   currentUser = nick;
@@ -603,6 +639,7 @@ function startPlayerSession(nick) {
     if (!playerData) return;
     renderPlayerUI();
     renderPalette();
+    updateStats();
   });
 
   db.ref('global/quests').on('value', (snap) => {
@@ -611,25 +648,61 @@ function startPlayerSession(nick) {
 }
 
 function renderPlayerUI() {
+  const vis = playerData.visibility || {};
+  const visStats = playerData.visibleStats || {};
+
   document.getElementById('headerTitle').textContent = playerData.charName.toUpperCase();
-  document.getElementById('pWelcome').textContent = `ВІТАЄМО В СИСТЕМІ, ${playerData.charName.toUpperCase()}`;
+  document.getElementById('pWelcome').textContent = `ВІТАЄМО, ${playerData.charName.toUpperCase()}`;
   document.getElementById('pCharName').textContent = playerData.charName;
   document.getElementById('pCharClass').textContent = playerData.charClass;
   document.getElementById('pAvatar').src = playerData.avatar;
 
-  document.getElementById('pHp').textContent = playerData.hp;
-  document.getElementById('pMaxHp').textContent = playerData.maxHp;
-  document.getElementById('pMana').textContent = playerData.mana;
-  document.getElementById('pMaxMana').textContent = playerData.maxMana;
-  document.getElementById('pGold').textContent = playerData.gold;
+  // Смужка HP у відсотках
+  const maxHp = Math.max(1, playerData.maxHp || 1);
+  const hp = Math.max(0, playerData.hp || 0);
+  const pct = Math.min(100, Math.max(0, Math.round((hp / maxHp) * 100)));
 
-  // Стати
+  const fill = document.getElementById('pHpBarFill');
+  fill.style.width = pct + '%';
+  fill.style.background = pct > 50 ? 'var(--ok)' : (pct > 25 ? 'var(--warn)' : 'var(--danger)');
+  document.getElementById('pHpBarText').textContent = pct + '%';
+  document.getElementById('pHpExactHint').textContent = vis.showExactHp ? `${hp} / ${maxHp}` : '';
+
+  // Відомі ресурси (Мана, Золото)
+  const vitalsCard = document.getElementById('pVitalsCard');
+  const vitalsGrid = document.getElementById('pVitalsGrid');
+  vitalsGrid.innerHTML = '';
+  let hasAnyVital = false;
+
+  if (vis.showMana) {
+    hasAnyVital = true;
+    vitalsGrid.innerHTML += `
+      <div class="vital-box">
+        <div style="font-size:11px; color:var(--accent);">МАНА / ЕФІР</div>
+        <div style="font-size:18px; font-weight:bold; margin-top:4px;">${playerData.mana} / ${playerData.maxMana}</div>
+      </div>`;
+  }
+  if (vis.showGold) {
+    hasAnyVital = true;
+    vitalsGrid.innerHTML += `
+      <div class="vital-box">
+        <div style="font-size:11px; color:var(--warn);">ЗОЛОТО</div>
+        <div style="font-size:18px; font-weight:bold; margin-top:4px;">${playerData.gold}</div>
+      </div>`;
+  }
+  vitalsCard.style.display = hasAnyVital ? 'flex' : 'none';
+
+  // 7 Характеристик (приховані, доки ГМ не відкриє)
   const sGrid = document.getElementById('pStatsGrid');
   sGrid.innerHTML = '';
-  const labels = { str: 'СИЛ', dex: 'СПР', con: 'СТА', int: 'ІНТ', wis: 'МУД', cha: 'ХАР' };
-  Object.keys(labels).forEach(k => {
-    const val = playerData.stats?.[k] || 10;
-    sGrid.innerHTML += `<div class="stat-cell"><span style="font-size:11px;color:var(--muted)">${labels[k]}</span><b>${val}</b></div>`;
+  STAT_LIST.forEach(st => {
+    const unlocked = !!visStats[st.key];
+    const val = playerData.stats?.[st.key] ?? 10;
+    if (unlocked) {
+      sGrid.innerHTML += `<div class="stat-cell"><span style="font-size:10px;color:var(--muted)">${st.label}</span><b>${val}</b></div>`;
+    } else {
+      sGrid.innerHTML += `<div class="stat-cell locked"><span style="font-size:10px;color:var(--muted)">${st.label}</span><b>[НЕВІДОМО]</b></div>`;
+    }
   });
 
   // Інвентар
@@ -637,7 +710,7 @@ function renderPlayerUI() {
   invList.innerHTML = '';
   const items = playerData.inventory || [];
   if (items.length === 0) {
-    invList.innerHTML = '<div style="color:var(--muted); font-size:12px;">Рюкзак порожній.</div>';
+    invList.innerHTML = '<div style="color:var(--muted); font-size:12px;">Інвентар порожній.</div>';
   } else {
     items.forEach((item, idx) => {
       invList.innerHTML += `
@@ -652,16 +725,10 @@ function renderPlayerUI() {
     });
   }
 
-  // Нотатки (не перезаписувати, якщо гравець зараз друкує)
   const notesEl = document.getElementById('playerNotesArea');
   if (document.activeElement !== notesEl) {
     notesEl.value = playerData.notes || '';
   }
-}
-
-async function changeVital(field, delta) {
-  const newVal = Math.max(0, (playerData[field] || 0) + delta);
-  await db.ref(`users/${currentUser}/${field}`).set(newVal);
 }
 
 async function playerAddItem() {
@@ -675,7 +742,7 @@ async function playerAddItem() {
   else inv.push({ name, qty });
 
   await db.ref(`users/${currentUser}/inventory`).set(inv);
-  await pushLog('add_item', `${playerData.charName} САМ додав предмет: ${name} (${qty} шт.)`, { nick: currentUser, itemName: name, qty });
+  await pushLog('add_item', `${playerData.charName} додав: ${name} (${qty} шт.)`, { nick: currentUser, itemName: name, qty });
   document.getElementById('newItemName').value = '';
   showToast(`Додано: ${name}`);
 }
@@ -684,28 +751,24 @@ async function playerChangeItemQty(idx, delta) {
   const inv = [...(playerData.inventory || [])];
   const item = inv[idx];
   if (!item) return;
-
-  if (item.qty + delta <= 0) {
-    return playerRemoveItem(idx);
-  }
+  if (item.qty + delta <= 0) return playerRemoveItem(idx);
   item.qty += delta;
   await db.ref(`users/${currentUser}/inventory`).set(inv);
-  const actionText = delta < 0 ? `використав/зменшив` : `додав`;
-  await pushLog(delta < 0 ? 'remove_item' : 'add_item', `${playerData.charName} САМ ${actionText}: ${item.name} (${Math.abs(delta)} шт.)`, { nick: currentUser, itemName: item.name, qty: Math.abs(delta) });
+  const act = delta < 0 ? 'використав' : 'додав';
+  await pushLog(delta < 0 ? 'remove_item' : 'add_item', `${playerData.charName} ${act}: ${item.name} (${Math.abs(delta)} шт.)`, { nick: currentUser, itemName: item.name, qty: Math.abs(delta) });
 }
 
 async function playerRemoveItem(idx) {
   const inv = [...(playerData.inventory || [])];
   const removed = inv.splice(idx, 1)[0];
   await db.ref(`users/${currentUser}/inventory`).set(inv);
-  await pushLog('remove_item', `${playerData.charName} САМ видалив: ${removed.name} (${removed.qty} шт.)`, { nick: currentUser, itemName: removed.name, qty: removed.qty });
+  await pushLog('remove_item', `${playerData.charName} видалив: ${removed.name} (${removed.qty} шт.)`, { nick: currentUser, itemName: removed.name, qty: removed.qty });
   showToast(`Видалено: ${removed.name}`, 'var(--warn)');
 }
 
 async function savePlayerNotes() {
-  const txt = document.getElementById('playerNotesArea').value;
-  await db.ref(`users/${currentUser}/notes`).set(txt);
-  showToast('Нотатки збережено!');
+  await db.ref(`users/${currentUser}/notes`).set(document.getElementById('playerNotesArea').value);
+  showToast('Збережено!');
 }
 
 async function updateAvatar() {
@@ -713,7 +776,7 @@ async function updateAvatar() {
   if (!url) return;
   await db.ref(`users/${currentUser}/avatar`).set(url);
   document.getElementById('newAvatarUrl').value = '';
-  showToast('Аватар оновлено!');
+  showToast('Оновлено!');
 }
 
 async function pushLog(type, text, meta = {}) {
@@ -725,7 +788,7 @@ async function pushLog(type, text, meta = {}) {
 }
 
 // ==========================================
-// 5. СЕСІЯ МАЙСТРА (GM АДМІНКА)
+// 5. СЕСІЯ МАЙСТРА (КЕРУВАННЯ СУТО МИШКОЮ)
 // ==========================================
 function startGmSession() {
   currentUser = 'GM';
@@ -733,15 +796,15 @@ function startGmSession() {
   document.getElementById('playerNav').style.display = 'none';
   document.getElementById('gmNav').style.display = 'flex';
   document.getElementById('headerTitle').textContent = 'ПАНЕЛЬ МАЙСТРА';
-  document.getElementById('roleBadge').textContent = 'GM OVERLORD';
+  document.getElementById('roleBadge').textContent = 'GM';
   document.getElementById('roleBadge').classList.add('gm');
   document.getElementById('playerProfileSettings').style.display = 'none';
   document.getElementById('gmQuestSettings').style.display = 'flex';
 
   openTab('gm-logs', document.querySelector('#gmNav button'));
   renderPalette();
+  updateStats();
 
-  // Слухаємо гравців
   db.ref('users').on('value', (snap) => {
     allPlayersCache = snap.val() || {};
     const sel = document.getElementById('gmPlayerSelect');
@@ -755,7 +818,6 @@ function startGmSession() {
     renderSelectedPlayerGM();
   });
 
-  // Слухаємо живий лог
   db.ref('logs').limitToLast(30).on('value', (snap) => {
     const list = document.getElementById('gmLogsList');
     const data = snap.val();
@@ -764,8 +826,7 @@ function startGmSession() {
       return;
     }
     list.innerHTML = '';
-    const keys = Object.keys(data).reverse();
-    keys.forEach(id => {
+    Object.keys(data).reverse().forEach(id => {
       const item = data[id];
       const isSpell = item.type === 'spell';
       const isResolved = item.status !== 'pending';
@@ -774,15 +835,15 @@ function startGmSession() {
         buttonsHtml = `
           <div style="display:flex; gap:6px; margin-top:4px;">
             <button class="ok" onclick="gmResolveLog('${id}', 'approved')">✔ ПІДТВЕРДИТИ</button>
-            <button class="danger" onclick="gmResolveLog('${id}', 'reverted')">✖ ВІДКОТИТИ НАЗАД</button>
+            <button class="danger" onclick="gmResolveLog('${id}', 'reverted')">✖ ВІДКОТИТИ</button>
           </div>`;
       } else if (isSpell) {
         buttonsHtml = `
           <div style="display:flex; gap:6px; margin-top:4px;">
-            <button class="primary" onclick="gmLoadSpellToCanvas('${id}')">ЗАВАНТАЖИТИ НА ПОЛОТНО</button>
+            <button class="primary" onclick="gmLoadSpellToCanvas('${id}')">НА ПОЛОТНО</button>
           </div>`;
       } else {
-        buttonsHtml = `<div style="font-size:10px; color:var(--muted);">Статус: ${item.status === 'approved' ? '✔ Підтверджено' : '✖ Відкочено'}</div>`;
+        buttonsHtml = `<div style="font-size:10px; color:var(--muted);">${item.status === 'approved' ? '✔ Підтверджено' : '✖ Відкочено'}</div>`;
       }
 
       list.innerHTML += `
@@ -809,12 +870,10 @@ async function gmResolveLog(logId, decision) {
     if (p) {
       const inv = [...(p.inventory || [])];
       if (log.type === 'remove_item') {
-        // Повертаємо видалений предмет назад
         const ex = inv.find(i => i.name === log.meta.itemName);
         if (ex) ex.qty += log.meta.qty;
         else inv.push({ name: log.meta.itemName, qty: log.meta.qty });
       } else if (log.type === 'add_item') {
-        // Забираємо самовільно доданий предмет
         const idx = inv.findIndex(i => i.name === log.meta.itemName);
         if (idx !== -1) {
           inv[idx].qty -= log.meta.qty;
@@ -825,24 +884,22 @@ async function gmResolveLog(logId, decision) {
     }
   }
   await db.ref(`logs/${logId}/status`).set(decision);
-  showToast(decision === 'approved' ? 'Дію підтверджено' : 'Дію відкочено!', decision === 'approved' ? 'var(--ok)' : 'var(--danger)');
 }
 
 function gmLoadSpellToCanvas(logId) {
   db.ref('logs/' + logId).once('value', (snap) => {
     const log = snap.val();
-    if (log && log.meta && log.meta.spellData) {
+    if (log?.meta?.spellData) {
       nodes = log.meta.spellData.nodes || [];
       links = log.meta.spellData.links || [];
       updateStats();
       openTab('cad', document.querySelectorAll('#gmNav button')[3]);
-      showToast('Формулу завантажено на полотно!');
     }
   });
 }
 
 function clearGmLogs() {
-  if (confirm('Очистити всю історію подій?')) db.ref('logs').remove();
+  if (confirm('Очистити історію дій?')) db.ref('logs').remove();
 }
 
 function renderSelectedPlayerGM() {
@@ -855,11 +912,65 @@ function renderSelectedPlayerGM() {
   editor.style.display = 'flex';
   const p = allPlayersCache[nick];
 
-  document.getElementById('gmEditHp').value = p.hp;
-  document.getElementById('gmEditMana').value = p.mana;
-  document.getElementById('gmEditGold').value = p.gold;
+  // 1. Панель ресурсів для мишки (-10 -5 -1 [val] +1 +5 +10)
+  const vPanel = document.getElementById('gmVitalsMousePanel');
+  const vitalsConfig = [
+    { key: 'hp',      label: 'HP (Поточне)', val: p.hp },
+    { key: 'maxHp',   label: 'HP (Макс)',    val: p.maxHp },
+    { key: 'mana',    label: 'Мана',         val: p.mana },
+    { key: 'maxMana', label: 'Макс Мана',    val: p.maxMana },
+    { key: 'gold',    label: 'Золото',       val: p.gold }
+  ];
+  vPanel.innerHTML = '';
+  vitalsConfig.forEach(vc => {
+    vPanel.innerHTML += `
+      <div class="gm-control-row">
+        <span style="font-size:12px; font-weight:bold;">${vc.label}</span>
+        <div class="gm-btn-group">
+          <button class="danger" onclick="gmStepField('${nick}', '${vc.key}', -10)">-10</button>
+          <button class="danger" onclick="gmStepField('${nick}', '${vc.key}', -5)">-5</button>
+          <button class="danger" onclick="gmStepField('${nick}', '${vc.key}', -1)">-1</button>
+          <span class="gm-val-display">${vc.val ?? 0}</span>
+          <button class="ok" onclick="gmStepField('${nick}', '${vc.key}', 1)">+1</button>
+          <button class="ok" onclick="gmStepField('${nick}', '${vc.key}', 5)">+5</button>
+          <button class="ok" onclick="gmStepField('${nick}', '${vc.key}', 10)">+10</button>
+        </div>
+      </div>`;
+  });
 
-  // Інвентар гравця
+  // 2. Панель 7 характеристик (кнопки мишки + око видимості)
+  const sPanel = document.getElementById('gmStatsMousePanel');
+  const visStats = p.visibleStats || {};
+  sPanel.innerHTML = '';
+  STAT_LIST.forEach(st => {
+    const val = p.stats?.[st.key] ?? 10;
+    const isVis = !!visStats[st.key];
+    sPanel.innerHTML += `
+      <div class="gm-control-row">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button class="${isVis ? 'ok' : ''}" onclick="gmToggleStatVis('${nick}', '${st.key}')" title="Видимість для гравця">${isVis ? '👁' : '🔒'}</button>
+          <span style="font-size:12px; font-weight:bold;">${st.label}</span>
+        </div>
+        <div class="gm-btn-group">
+          <button class="danger" onclick="gmStepStat('${nick}', '${st.key}', -5)">-5</button>
+          <button class="danger" onclick="gmStepStat('${nick}', '${st.key}', -1)">-1</button>
+          <span class="gm-val-display">${val}</span>
+          <button class="ok" onclick="gmStepStat('${nick}', '${st.key}', 1)">+1</button>
+          <button class="ok" onclick="gmStepStat('${nick}', '${st.key}', 5)">+5</button>
+        </div>
+      </div>`;
+  });
+
+  // 3. Тумблери видимості даних
+  const visChips = document.getElementById('gmVisibilityChips');
+  const vis = p.visibility || {};
+  visChips.innerHTML = '';
+  VIS_FLAGS.forEach(vf => {
+    const active = !!vis[vf.key];
+    visChips.innerHTML += `<span class="chip ${active ? 'unlocked' : ''}" onclick="gmToggleVisFlag('${nick}', '${vf.key}')">${active ? '👁' : '🔒'} ${vf.label}</span>`;
+  });
+
+  // 4. Інвентар гравця
   const invEl = document.getElementById('gmPlayerInvList');
   invEl.innerHTML = '';
   (p.inventory || []).forEach((item, idx) => {
@@ -870,34 +981,46 @@ function renderSelectedPlayerGM() {
       </div>`;
   });
 
-  // Матриця контурів
+  // 5. Матриця контурів і рун
   const uLinks = p.unlockedLinks || [];
   const lMat = document.getElementById('gmLinksMatrix');
   lMat.innerHTML = '';
   LINKS_DB.forEach(l => {
     const has = uLinks.includes(l.id);
-    lMat.innerHTML += `<span class="rune-chip ${has ? 'unlocked' : ''}" onclick="gmToggleAccess('${nick}', 'unlockedLinks', '${l.id}')">${l.name}</span>`;
+    lMat.innerHTML += `<span class="chip ${has ? 'unlocked' : ''}" onclick="gmToggleAccess('${nick}', 'unlockedLinks', '${l.id}')">${l.name}</span>`;
   });
 
-  // Матриця рун
   const uRunes = p.unlockedRunes || [];
   const rMat = document.getElementById('gmRunesMatrix');
   rMat.innerHTML = '';
   RUNES_DB.forEach(r => {
     const has = uRunes.includes(r.id);
-    rMat.innerHTML += `<span class="rune-chip ${has ? 'unlocked' : ''}" style="border-left:3px solid ${r.color}" onclick="gmToggleAccess('${nick}', 'unlockedRunes', '${r.id}')">${r.name}</span>`;
+    rMat.innerHTML += `<span class="chip ${has ? 'unlocked' : ''}" style="border-left:3px solid ${r.color}" onclick="gmToggleAccess('${nick}', 'unlockedRunes', '${r.id}')">${r.name}</span>`;
   });
 }
 
-async function gmSavePlayerVitals() {
-  const nick = document.getElementById('gmPlayerSelect').value;
-  if (!nick) return;
-  await db.ref('users/' + nick).update({
-    hp: parseInt(document.getElementById('gmEditHp').value, 10) || 0,
-    mana: parseInt(document.getElementById('gmEditMana').value, 10) || 0,
-    gold: parseInt(document.getElementById('gmEditGold').value, 10) || 0
-  });
-  showToast('Ресурси оновлено!', 'var(--ok)');
+async function gmStepField(nick, field, delta) {
+  const cur = allPlayersCache[nick]?.[field] ?? 0;
+  let next = Math.max(0, cur + delta);
+  if (field === 'hp' && allPlayersCache[nick]?.maxHp) {
+    next = Math.min(allPlayersCache[nick].maxHp, next);
+  }
+  await db.ref(`users/${nick}/${field}`).set(next);
+}
+
+async function gmStepStat(nick, statKey, delta) {
+  const cur = allPlayersCache[nick]?.stats?.[statKey] ?? 10;
+  await db.ref(`users/${nick}/stats/${statKey}`).set(cur + delta);
+}
+
+async function gmToggleStatVis(nick, statKey) {
+  const cur = !!allPlayersCache[nick]?.visibleStats?.[statKey];
+  await db.ref(`users/${nick}/visibleStats/${statKey}`).set(!cur);
+}
+
+async function gmToggleVisFlag(nick, flagKey) {
+  const cur = !!allPlayersCache[nick]?.visibility?.[flagKey];
+  await db.ref(`users/${nick}/visibility/${flagKey}`).set(!cur);
 }
 
 async function gmGiveItem() {
@@ -920,7 +1043,6 @@ async function gmRemovePlayerItem(nick, idx) {
   const inv = [...(allPlayersCache[nick].inventory || [])];
   inv.splice(idx, 1);
   await db.ref(`users/${nick}/inventory`).set(inv);
-  showToast('Предмет вилучено', 'var(--warn)');
 }
 
 async function gmToggleAccess(nick, field, itemId) {
@@ -932,17 +1054,18 @@ async function gmToggleAccess(nick, field, itemId) {
 }
 
 async function createInviteHash() {
+  if (!db) return showToast('Немає з’єднання з базою!', 'var(--danger)');
   const charName = document.getElementById('newCharName').value.trim();
   const charClass = document.getElementById('newCharClass').value.trim();
   if (!charName) return showToast('Введіть ім’я персонажа!', 'var(--warn)');
 
-  const hash = charName.slice(0, 4).toUpperCase().replace(/[^A-ZА-ЯІЇЄ]/g, 'HERO') + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+  const hash = 'ID-' + Math.random().toString(36).substring(2, 8).toUpperCase();
   const rawItems = document.getElementById('newCharStartItems').value.split(',').map(s => s.trim()).filter(Boolean);
   const inventory = rawItems.map(name => ({ name, qty: 1 }));
 
   const template = {
     charName,
-    charClass: charClass || 'Шукач пригод',
+    charClass: charClass || 'Невідомо',
     avatar: document.getElementById('newCharAvatar').value.trim(),
     hp: parseInt(document.getElementById('newCharHp').value, 10) || 20,
     mana: parseInt(document.getElementById('newCharMana').value, 10) || 10,
@@ -953,7 +1076,8 @@ async function createInviteHash() {
       con: parseInt(document.getElementById('stCon').value, 10) || 10,
       int: parseInt(document.getElementById('stInt').value, 10) || 10,
       wis: parseInt(document.getElementById('stWis').value, 10) || 10,
-      cha: parseInt(document.getElementById('stCha').value, 10) || 10
+      cha: parseInt(document.getElementById('stCha').value, 10) || 10,
+      wil: parseInt(document.getElementById('stWil').value, 10) || 10
     },
     inventory
   };
@@ -961,13 +1085,12 @@ async function createInviteHash() {
   await db.ref('invites/' + hash).set(template);
   document.getElementById('generatedHashVal').textContent = hash;
   document.getElementById('generatedHashBox').style.display = 'block';
-  showToast('Хеш створено!', 'var(--ok)');
+  showToast('Код згенеровано!', 'var(--ok)');
 }
 
 async function saveGlobalQuests() {
-  const txt = document.getElementById('gmGlobalQuestInput').value;
-  await db.ref('global/quests').set(txt);
-  showToast('Оновлено для всіх гравців!', 'var(--ok)');
+  await db.ref('global/quests').set(document.getElementById('gmGlobalQuestInput').value);
+  showToast('Оновлено!', 'var(--ok)');
 }
 
 // ==========================================
@@ -1006,7 +1129,7 @@ function toggleSound() {
   const sBtn = document.getElementById('settingsSoundBtn');
   if (soundEnabled) {
     qBtn.textContent = '🔊';
-    sBtn.textContent = 'ВИМКНУТИ ЗВУК';
+    sBtn.textContent = 'ВИМКНУТИ';
     playTone(587.33, 'triangle', 0.2, 0.1);
     const notes = [130.81, 146.83, 164.81, 196.00];
     let step = 0;
@@ -1019,13 +1142,13 @@ function toggleSound() {
     loop();
   } else {
     qBtn.textContent = '🔇';
-    sBtn.textContent = 'УВІМКНУТИ ЗВУК';
+    sBtn.textContent = 'УВІМКНУТИ';
     clearTimeout(ambientTimer);
   }
 }
 
 // ==========================================
-// 7. РУШІЙ AETHER-CAD (ІНТЕГРОВАНИЙ)
+// 7. РУШІЙ AETHER-CAD
 // ==========================================
 let nodes = [], links = [], currentTool = 'move', linkStartNode = null;
 let cam = { x: 0, y: 0, zoom: 1 }, isPanning = false, panStart = { x: 0, y: 0 };
@@ -1041,6 +1164,7 @@ function getNodeRadius(cost) {
 
 function renderPalette() {
   const isGM = currentUser === 'GM';
+  const showCost = isGM || !!playerData?.visibility?.showCadMana;
   const uLinks = isGM ? LINKS_DB.map(l => l.id) : (playerData?.unlockedLinks || []);
   const uRunes = isGM ? RUNES_DB.map(r => r.id) : (playerData?.unlockedRunes || []);
 
@@ -1048,7 +1172,7 @@ function renderPalette() {
   lPal.innerHTML = '';
   LINKS_DB.filter(l => uLinks.includes(l.id)).forEach(l => {
     const btn = document.createElement('button');
-    btn.textContent = `${l.name} (+${l.cost})`;
+    btn.textContent = showCost ? `${l.name} (+${l.cost})` : l.name;
     btn.style.borderColor = l.color;
     if (currentTool === 'link' + l.type) btn.classList.add('active');
     btn.onclick = () => setTool('link' + l.type, btn);
@@ -1059,14 +1183,15 @@ function renderPalette() {
   pal.innerHTML = '';
   const availRunes = RUNES_DB.filter(r => uRunes.includes(r.id));
   if (availRunes.length === 0) {
-    pal.innerHTML = '<span style="color:var(--muted); font-size:11px;">[ МАЙСТЕР ЩЕ НЕ ВІДКРИВ ВАМ РУНИ ]</span>';
+    pal.innerHTML = '<span style="color:var(--muted); font-size:11px;">[ ДОСТУПНИХ РУН НЕМАЄ ]</span>';
     return;
   }
   availRunes.forEach(r => {
     const btn = document.createElement('button');
     btn.className = 'rune-btn';
     btn.style.borderColor = r.color;
-    btn.innerHTML = `<span style="color:${r.color};font-weight:bold;font-size:11px;">${r.name}</span><span style="font-size:9px;color:var(--muted)">${r.cost} м.</span>`;
+    btn.innerHTML = `<span style="color:${r.color};font-weight:bold;font-size:11px;">${r.name}</span>` +
+                    (showCost ? `<span style="font-size:9px;color:var(--muted)">${r.cost} м.</span>` : '');
     btn.onclick = () => addNode(r.id);
     pal.appendChild(btn);
   });
@@ -1098,7 +1223,11 @@ function updateStats() {
   let mana = 0;
   nodes.forEach(n => { const r = RUNES_DB.find(x => x.id === n.runeId); if (r) mana += r.cost; });
   links.forEach(l => { const lObj = LINKS_DB.find(x => x.type === l.type); mana += lObj ? lObj.cost : 3; });
-  document.getElementById('manaStat').textContent = mana;
+
+  const isGM = currentUser === 'GM';
+  const showCost = isGM || !!playerData?.visibility?.showCadMana;
+
+  document.getElementById('manaStat').textContent = showCost ? mana : '???';
   document.getElementById('nodesStat').textContent = nodes.length;
   document.getElementById('linksStat').textContent = links.length;
   return mana;
@@ -1221,11 +1350,11 @@ async function sendSpellToGM() {
   await pushLog('spell', `🔮 <b>${sender}</b> зібрав формулу: [${runeNames}] — Витрата: <b>${mana} мани</b>`, {
     spellData: { nodes, links }
   });
-  showToast('Формулу передано Майстру!', 'var(--ok)');
+  showToast('Формулу передано!', 'var(--ok)');
 }
 
 // ==========================================
-// 8. АВТОВХІД ПРИ ОНОВЛЕННІ СТОРІНКИ
+// 8. АВТОВХІД
 // ==========================================
 window.addEventListener('DOMContentLoaded', async () => {
   const saved = localStorage.getItem('nri_session');
