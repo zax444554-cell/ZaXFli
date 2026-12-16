@@ -3,227 +3,987 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>AETHER-CAD v2.7</title>
+<title>AETHER-NET // ТЕРМІНАЛ НРІ</title>
 <style>
   :root {
     --bg: #070a10; --panel: #0e141f; --panel-light: #161f30;
     --border: #23314a; --accent: #00f0ff; --danger: #ff3b5c;
     --warn: #ffb800; --ok: #00e676; --text: #dce6f7; --muted: #687a9c;
   }
-  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
-    margin: 0; font-family: monospace; background: var(--bg); color: var(--text);
+    margin: 0; font-family: 'Courier New', monospace; background: var(--bg); color: var(--text);
     display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden;
   }
-  header {
-    background: var(--panel); border-bottom: 1px solid var(--border);
-    padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 8px;
-    justify-content: space-between; align-items: center; z-index: 10;
-  }
-  .brand { font-weight: bold; color: var(--accent); font-size: 14px; display: flex; align-items: center; gap: 6px; }
-  .status-pill { font-size: 10px; padding: 2px 6px; border-radius: 3px; background: #1a2436; color: var(--warn); }
-  .gm-badge { background: var(--danger); color: #fff; font-size: 10px; padding: 2px 5px; border-radius: 3px; display: none; }
-  .controls-top { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-  input {
+  input, textarea, select {
     background: #05070c; border: 1px solid var(--border); color: var(--accent);
-    padding: 6px 8px; border-radius: 4px; font-family: inherit; font-size: 13px; width: 135px;
-    user-select: text; -webkit-user-select: text;
+    padding: 8px 10px; border-radius: 4px; font-family: inherit; font-size: 13px; width: 100%;
   }
+  input:focus, textarea:focus { outline: none; border-color: var(--accent); }
   button {
     background: var(--panel-light); border: 1px solid var(--border); color: var(--text);
-    padding: 6px 10px; border-radius: 4px; font-family: inherit; font-size: 12px; cursor: pointer;
+    padding: 8px 12px; border-radius: 4px; font-family: inherit; font-size: 12px; cursor: pointer;
+    transition: 0.15s;
   }
-  button:active { transform: scale(0.95); }
-  button.primary { border-color: var(--accent); color: var(--accent); background: rgba(0,240,255,0.12); }
+  button:active { transform: scale(0.96); }
+  button.primary { border-color: var(--accent); color: var(--accent); background: rgba(0,240,255,0.1); }
   button.active { background: var(--accent); color: #000; font-weight: bold; }
-  button.danger { border-color: var(--danger); color: var(--danger); }
-  .sub-bar {
-    background: #0a0f18; border-bottom: 1px solid var(--border);
-    padding: 6px 12px; display: flex; justify-content: space-between; align-items: center;
-    font-size: 12px; gap: 8px; flex-wrap: wrap; z-index: 10;
+  button.danger { border-color: var(--danger); color: var(--danger); background: rgba(255,59,92,0.08); }
+  button.ok { border-color: var(--ok); color: var(--ok); background: rgba(0,230,118,0.08); }
+
+  /* AUTH SCREEN */
+  #authScreen {
+    position: fixed; inset: 0; background: var(--bg); z-index: 100;
+    display: flex; align-items: center; justify-content: center; padding: 16px;
   }
-  .stats { display: flex; gap: 12px; color: var(--muted); }
-  .stats span b { color: var(--text); }
-  .actions { display: flex; gap: 5px; flex-wrap: wrap; }
+  .auth-box {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    width: 100%; max-width: 400px; padding: 20px; display: flex; flex-direction: column; gap: 12px;
+    box-shadow: 0 0 30px rgba(0, 240, 255, 0.08);
+  }
+  .auth-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+  .auth-tabs button { flex: 1; }
+
+  /* HEADER & NAV */
+  header {
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; z-index: 10;
+  }
+  .brand { font-weight: bold; color: var(--accent); font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .badge { font-size: 10px; padding: 2px 6px; border-radius: 3px; background: #1a2436; color: var(--ok); }
+  .badge.gm { background: var(--danger); color: #fff; }
+
+  nav.main-tabs {
+    background: #0a0f18; border-bottom: 1px solid var(--border);
+    display: flex; overflow-x: auto; gap: 4px; padding: 6px 8px; z-index: 10;
+  }
+  nav.main-tabs button { flex: 1; white-space: nowrap; min-width: 85px; font-weight: bold; }
+
+  /* VIEWS */
+  .view { display: none; flex: 1; overflow-y: auto; padding: 12px; flex-direction: column; gap: 12px; }
+  .view.active { display: flex; }
+  #view-cad.active { padding: 0; overflow: hidden; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 12px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .card-title { font-weight: bold; color: var(--accent); font-size: 13px; border-bottom: 1px solid var(--border); padding-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+
+  /* PROFILE */
+  .profile-header { display: flex; gap: 14px; align-items: center; }
+  .avatar {
+    width: 76px; height: 76px; border-radius: 6px; border: 1px solid var(--accent);
+    object-fit: cover; background: #05070c; flex-shrink: 0;
+  }
+  .vitals-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+  .vital-box { background: #090d16; border: 1px solid var(--border); padding: 8px; border-radius: 5px; text-align: center; }
+  .vital-controls { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 6px; }
+  .vital-controls button { padding: 4px 10px; font-weight: bold; }
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat-cell { background: #090d16; border: 1px solid var(--border); padding: 8px; border-radius: 4px; text-align: center; }
+  .stat-cell b { display: block; font-size: 16px; color: var(--accent); margin-top: 2px; }
+
+  /* INVENTORY */
+  .inv-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    background: #090d16; border: 1px solid var(--border); padding: 8px 10px; border-radius: 4px;
+  }
+  .inv-actions { display: flex; align-items: center; gap: 6px; }
+
+  /* GM MATRIX & LOGS */
+  .rune-chip {
+    display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; margin: 3px;
+    border-radius: 4px; border: 1px solid var(--border); background: #090d16; font-size: 11px; cursor: pointer;
+  }
+  .rune-chip.unlocked { border-color: var(--ok); background: rgba(0,230,118,0.12); color: #fff; }
+  .log-entry {
+    background: #090d16; border-left: 3px solid var(--warn); padding: 8px 10px;
+    border-radius: 4px; font-size: 12px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .log-entry.resolved { border-left-color: var(--muted); opacity: 0.65; }
+  .log-entry.spell { border-left-color: var(--accent); }
+
+  /* CAD SPECIFIC */
+  .cad-subbar {
+    background: #0a0f18; border-bottom: 1px solid var(--border);
+    padding: 6px 10px; display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; gap: 6px; flex-wrap: wrap;
+  }
   #canvas-wrap { position: relative; flex: 1; overflow: hidden; touch-action: none; }
   canvas { display: block; width: 100%; height: 100%; }
-  .zoom-controls { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 4px; z-index: 5; }
-  .zoom-controls button { width: 34px; height: 34px; font-size: 16px; padding: 0; background: rgba(14,20,31,0.9); }
+  .zoom-controls { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 4px; }
+  .zoom-controls button { width: 32px; height: 32px; padding: 0; font-size: 16px; }
+  .cad-footer { background: var(--panel); border-top: 1px solid var(--border); padding: 6px 8px; display: flex; flex-direction: column; gap: 6px; }
+  .scroll-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; align-items: center; }
+  .rune-btn { display: flex; flex-direction: column; align-items: center; padding: 4px 8px; min-width: 68px; border-radius: 4px; border: 1px solid var(--border); background: #101724; }
+
   .toast {
-    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
-    background: rgba(14,20,31,0.95); border: 1px solid var(--accent); color: var(--accent);
-    padding: 8px 14px; border-radius: 4px; font-size: 12px; pointer-events: none;
-    opacity: 0; transition: opacity 0.25s; z-index: 20; text-align: center; max-width: 90%;
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: rgba(14,20,31,0.96); border: 1px solid var(--accent); color: var(--accent);
+    padding: 8px 16px; border-radius: 4px; font-size: 12px; pointer-events: none;
+    opacity: 0; transition: opacity 0.25s; z-index: 200; text-align: center; max-width: 90%;
   }
   .toast.show { opacity: 1; }
-  footer { background: var(--panel); border-top: 1px solid var(--border); padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; z-index: 10; }
-  .tools-row, .runes-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; align-items: center; }
-  .runes-row { min-height: 44px; }
-  .empty-hint { color: var(--muted); font-size: 12px; font-style: italic; }
-  .rune-btn { display: flex; flex-direction: column; align-items: center; padding: 5px 10px; min-width: 72px; border-radius: 5px; border: 1px solid var(--border); background: #101724; }
-  .rune-btn .r-name { font-weight: bold; font-size: 12px; }
-  .rune-btn .r-cost { font-size: 10px; color: var(--muted); }
-  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
-  .modal-bg.open { display: flex; }
-  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; width: 100%; max-width: 500px; max-height: 85vh; display: flex; flex-direction: column; }
-  .modal-head { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: bold; color: var(--accent); }
-  .modal-body { padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
-  textarea { width: 100%; height: 75px; background: #05070c; border: 1px solid var(--border); color: var(--text); padding: 8px; border-radius: 4px; font-family: inherit; font-size: 12px; resize: none; user-select: text; -webkit-user-select: text; }
-  .gm-report { background: #080c14; border: 1px solid var(--border); padding: 10px; border-radius: 4px; line-height: 1.5; }
-  .saved-item { display: flex; justify-content: space-between; align-items: center; background: #0a0f18; border: 1px solid var(--border); padding: 8px 10px; border-radius: 4px; }
 </style>
 </head>
 <body>
 
+<div class="toast" id="toast"></div>
+
+<!-- ЕКРАН АВТОРИЗАЦІЇ -->
+<div id="authScreen">
+  <div class="auth-box">
+    <div style="text-align:center; color:var(--accent); font-weight:bold; font-size:16px;">AETHER-NET // ДОСТУП</div>
+    <div id="dbStatus" style="text-align:center; font-size:11px; color:var(--warn);">Підключення до мережі...</div>
+    
+    <div class="auth-tabs">
+      <button class="active" id="tabLoginBtn" onclick="switchAuthTab('login')">ВХІД</button>
+      <button id="tabRegBtn" onclick="switchAuthTab('reg')">АКТИВАЦІЯ (ХЕШ)</button>
+      <button id="tabGmBtn" onclick="switchAuthTab('gm')">ГМ</button>
+    </div>
+
+    <!-- ВХІД ГРАВЦЯ -->
+    <div id="formLogin" style="display:flex; flex-direction:column; gap:10px;">
+      <input type="text" id="loginNick" placeholder="Ваш нікнейм (логін)">
+      <input type="password" id="loginPass" placeholder="Ваш пароль">
+      <button class="primary" onclick="loginPlayer()">УВІЙТИ В СИСТЕМУ</button>
+    </div>
+
+    <!-- РЕЄСТРАЦІЯ ПО ХЕШУ ВІД ГМ -->
+    <div id="formReg" style="display:none; flex-direction:column; gap:10px;">
+      <div style="font-size:11px; color:var(--muted);">Введіть інвайт-хеш, який видав Майстер, та придумайте дані для входу:</div>
+      <input type="text" id="regHash" placeholder="Хеш від ГМ (напр. NORN-8A2F)">
+      <input type="text" id="regNick" placeholder="Придумайте логін (нік)">
+      <input type="password" id="regPass" placeholder="Придумайте пароль">
+      <button class="ok" onclick="registerWithHash()">ІНІЦІАЛІЗУВАТИ ПЕРСОНАЖА</button>
+    </div>
+
+    <!-- ВХІД ГМ -->
+    <div id="formGm" style="display:none; flex-direction:column; gap:10px;">
+      <input type="password" id="gmPassInput" placeholder="Майстер-пароль ГМ">
+      <button class="danger" onclick="loginGM()">УВІЙТИ ЯК МАЙСТЕР (GM)</button>
+    </div>
+  </div>
+</div>
+
+<!-- ГОЛОВНИЙ ІНТЕРФЕЙС -->
 <header>
   <div class="brand">
-    <span>AETHER-CAD v2.7</span>
-    <span class="status-pill" id="sysStatus">ПОМИЛКА JS</span>
-    <span class="gm-badge" id="gmBadge">GM</span>
+    <span id="headerTitle">AETHER-NET</span>
+    <span class="badge" id="roleBadge">ОНЛАЙН</span>
   </div>
-  <div class="controls-top">
-    <button id="soundBtn" onclick="toggleSound()">ЗВУК: ВИМК</button>
-    <input type="text" id="codeInput" placeholder="Код дослідження..." onkeydown="if(event.key==='Enter') scanCode()">
-    <button class="primary" onclick="scanCode()">СКАН</button>
-    <button class="danger" onclick="resetAllProgress()" title="Забути всі вивчені руни та звязки">СКИНУТИ ПРОГРЕС</button>
+  <div style="display:flex; gap:6px; align-items:center;">
+    <button id="quickSoundBtn" onclick="toggleSound()" style="padding:5px 8px;">🔇</button>
+    <button class="danger" onclick="logout()" style="padding:5px 8px;">ВИХІД</button>
   </div>
 </header>
 
-<div class="sub-bar">
-  <div class="stats">
-    <span>МАНА: <b id="manaStat">0</b></span>
-    <span>ВУЗЛІВ: <b id="nodesStat">0</b></span>
-    <span>ЗВЯЗКІВ: <b id="linksStat">0</b></span>
+<nav class="main-tabs" id="playerNav">
+  <button class="active" onclick="openTab('profile', this)">ПРОФІЛЬ</button>
+  <button onclick="openTab('inv', this)">ІНВЕНТАР</button>
+  <button onclick="openTab('cad', this)">AETHER-CAD</button>
+  <button onclick="openTab('notes', this)">ЖУРНАЛ</button>
+  <button onclick="openTab('settings', this)">МЕНЮ</button>
+</nav>
+
+<nav class="main-tabs" id="gmNav" style="display:none;">
+  <button class="active" onclick="openTab('gm-logs', this)">ПОДІЇ / ЛОГ</button>
+  <button onclick="openTab('gm-players', this)">ГРАВЦІ ТА РУНИ</button>
+  <button onclick="openTab('gm-create', this)">СТВОРИТИ ХЕШ</button>
+  <button onclick="openTab('cad', this)">ДЕШИФРАТОР</button>
+  <button onclick="openTab('settings', this)">МЕНЮ</button>
+</nav>
+
+<!-- ВКЛАДКА 1: ПРОФІЛЬ ГРАВЦЯ -->
+<div id="view-profile" class="view active">
+  <div class="card">
+    <div class="profile-header">
+      <img id="pAvatar" class="avatar" src="https://api.dicebear.com/7.x/bottts/svg?seed=hero" alt="avatar">
+      <div>
+        <div style="font-size:11px; color:var(--ok);" id="pWelcome">СИСТЕМА ІДЕНТИФІКУВАЛА ВАС</div>
+        <div style="font-size:18px; font-weight:bold; color:var(--accent);" id="pCharName">Ім'я Персонажа</div>
+        <div style="font-size:12px; color:var(--muted);" id="pCharClass">Клас / Раса / Рівень</div>
+      </div>
+    </div>
   </div>
-  <div class="actions">
-    <button onclick="openBlueprints()">СУВОЇ</button>
-    <button id="gmDecoderBtn" style="display:none; border-color:var(--danger); color:var(--danger);" onclick="openGMDecoder()">ДЕШИФРАТОР</button>
-    <button class="primary" onclick="copyFormula()">КОД ДЛЯ ГМ</button>
-    <button class="danger" onclick="clearBoard()">ОЧИСТИТИ</button>
+
+  <div class="card">
+    <div class="card-title">ПОТОЧНІ РЕСУРСИ</div>
+    <div class="vitals-grid">
+      <div class="vital-box">
+        <div style="font-size:11px; color:var(--danger);">ЗДОРОВ'Я (HP)</div>
+        <div style="font-size:18px; font-weight:bold; margin-top:4px;"><span id="pHp">0</span> / <span id="pMaxHp">0</span></div>
+        <div class="vital-controls">
+          <button class="danger" onclick="changeVital('hp', -1)">-1</button>
+          <button class="ok" onclick="changeVital('hp', 1)">+1</button>
+        </div>
+      </div>
+      <div class="vital-box">
+        <div style="font-size:11px; color:var(--accent);">МАНА / ЕФІР</div>
+        <div style="font-size:18px; font-weight:bold; margin-top:4px;"><span id="pMana">0</span> / <span id="pMaxMana">0</span></div>
+        <div class="vital-controls">
+          <button class="danger" onclick="changeVital('mana', -1)">-1</button>
+          <button class="ok" onclick="changeVital('mana', 1)">+1</button>
+        </div>
+      </div>
+      <div class="vital-box">
+        <div style="font-size:11px; color:var(--warn);">ЗОЛОТО / КРЕДИТИ</div>
+        <div style="font-size:18px; font-weight:bold; margin-top:4px;"><span id="pGold">0</span></div>
+        <div class="vital-controls">
+          <button class="danger" onclick="changeVital('gold', -1)">-1</button>
+          <button class="ok" onclick="changeVital('gold', 1)">+1</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">ХАРАКТЕРИСТИКИ</div>
+    <div class="stats-grid" id="pStatsGrid"></div>
   </div>
 </div>
 
-<div id="canvas-wrap">
-  <canvas id="cadCanvas"></canvas>
-  <div class="toast" id="toast"></div>
-  <div class="zoom-controls">
-    <button onclick="zoomBy(1.2)">+</button>
-    <button onclick="zoomBy(0.8)">-</button>
-    <button onclick="resetCam()">O</button>
+<!-- ВКЛАДКА 2: ІНВЕНТАР -->
+<div id="view-inv" class="view">
+  <div class="card">
+    <div class="card-title">ДОДАТИ ПРЕДМЕТ В ІНВЕНТАР</div>
+    <div style="display:flex; gap:6px;">
+      <input type="text" id="newItemName" placeholder="Назва (напр. Зілля лікування)" style="flex:2;">
+      <input type="number" id="newItemQty" value="1" min="1" style="width:65px;">
+      <button class="primary" onclick="playerAddItem()">+ ВЗЯТИ</button>
+    </div>
+    <div style="font-size:11px; color:var(--muted);">* Усі зміни автоматично фіксуються в журналі Майстра.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">ВМІСТ РЮКЗАКА</div>
+    <div id="invList" style="display:flex; flex-direction:column; gap:6px;"></div>
   </div>
 </div>
 
-<footer>
-  <div class="tools-row" id="toolsRow">
-    <button class="active" onclick="setTool('move', this)">Рух / Сітка</button>
-    <span id="linksPalette" style="display:flex; gap:6px;"></span>
-    <button class="danger" onclick="setTool('delete', this)">Видалити</button>
+<!-- ВКЛАДКА 3: AETHER-CAD -->
+<div id="view-cad" class="view">
+  <div class="cad-subbar">
+    <div>МАНА: <b id="manaStat">0</b> | ВУЗЛІВ: <b id="nodesStat">0</b> | ЗВ'ЯЗКІВ: <b id="linksStat">0</b></div>
+    <div style="display:flex; gap:5px;">
+      <button class="primary" onclick="sendSpellToGM()">ВІДПРАВИТИ ГМ</button>
+      <button class="danger" onclick="clearBoard()">ОЧИСТИТИ</button>
+    </div>
   </div>
-  <div class="runes-row" id="runesPalette">
-    <span class="empty-hint">[ МАГІЧНИХ ЕЛЕМЕНТІВ НЕ ВИЯВЛЕНО. ВВЕДІТЬ КОД ДОСЛІДЖЕННЯ ]</span>
+  <div id="canvas-wrap">
+    <canvas id="cadCanvas"></canvas>
+    <div class="zoom-controls">
+      <button onclick="zoomBy(1.2)">+</button>
+      <button onclick="zoomBy(0.8)">-</button>
+      <button onclick="resetCam()">O</button>
+    </div>
   </div>
-</footer>
+  <div class="cad-footer">
+    <div class="scroll-row" id="toolsRow">
+      <button class="active" onclick="setTool('move', this)">Рух</button>
+      <span id="linksPalette" style="display:flex; gap:5px;"></span>
+      <button class="danger" onclick="setTool('delete', this)">Видалити</button>
+    </div>
+    <div class="scroll-row" id="runesPalette"></div>
+  </div>
+</div>
 
-<div class="modal-bg" id="blueprintsModal">
-  <div class="modal">
-    <div class="modal-head"><span>БІБЛІОТЕКА СУВОЇВ</span><button onclick="closeModal('blueprintsModal')">X</button></div>
-    <div class="modal-body">
+<!-- ВКЛАДКА 4: ЖУРНАЛ / НОТАТКИ -->
+<div id="view-notes" class="view">
+  <div class="card">
+    <div class="card-title">ЗАВДАННЯ ВІД МАЙСТРА</div>
+    <div id="globalQuestsBox" style="font-size:13px; white-space:pre-wrap; line-height:1.4;">Завантаження...</div>
+  </div>
+  <div class="card">
+    <div class="card-title">ОСОБИСТІ НОТАТКИ ПЕРСОНАЖА</div>
+    <textarea id="playerNotesArea" rows="6" placeholder="Ваші записи, імена NPC, підказки..."></textarea>
+    <button class="primary" onclick="savePlayerNotes()">ЗБЕРЕГТИ НОТАТКИ</button>
+  </div>
+</div>
+
+<!-- ВКЛАДКА 5: МЕНЮ ТА НАЛАШТУВАННЯ -->
+<div id="view-settings" class="view">
+  <div class="card">
+    <div class="card-title">АУДІО-СУПРОВІД (ЕМБІЄНТ)</div>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span>Фоновий синтезатор терміналу</span>
+      <button id="settingsSoundBtn" class="primary" onclick="toggleSound()">УВІМКНУТИ ЗВУК</button>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px; margin-top:6px;">
+      <span style="font-size:12px;">Гучність:</span>
+      <input type="range" id="volSlider" min="0.01" max="0.2" step="0.01" value="0.04" onchange="ambientVol = parseFloat(this.value)">
+    </div>
+  </div>
+
+  <div class="card" id="playerProfileSettings">
+    <div class="card-title">ЗОВНІШНІСТЬ ПЕРСОНАЖА</div>
+    <input type="text" id="newAvatarUrl" placeholder="Вставте пряме посилання на фото (URL)">
+    <button class="primary" onclick="updateAvatar()">ОНОВИТИ ФОТО</button>
+  </div>
+
+  <div class="card" id="gmQuestSettings" style="display:none;">
+    <div class="card-title">ГЛОБАЛЬНА ДОШКА ЗАВДАНЬ ДЛЯ ВСІХ ГРАВЦІВ</div>
+    <textarea id="gmGlobalQuestInput" rows="5" placeholder="Текст квестів, оголошень, правил..."></textarea>
+    <button class="ok" onclick="saveGlobalQuests()">ОНОВИТИ ДЛЯ ВСІХ</button>
+  </div>
+</div>
+
+<!-- GM ВКЛАДКА 1: ЖИВИЙ ЛОГ ПОДІЙ -->
+<div id="view-gm-logs" class="view">
+  <div class="card">
+    <div class="card-title">
+      <span>ЖИВИЙ ПОТІК ДІЙ ГРАВЦІВ</span>
+      <button class="danger" onclick="clearGmLogs()" style="padding:4px 8px; font-size:10px;">ОЧИСТИТИ ЛОГ</button>
+    </div>
+    <div id="gmLogsList" style="display:flex; flex-direction:column; gap:8px;">
+      <div style="color:var(--muted); font-size:12px;">Очікування дій від гравців...</div>
+    </div>
+  </div>
+</div>
+
+<!-- GM ВКЛАДКА 2: КЕРУВАННЯ ГРАВЦЯМИ ТА РУНАМИ -->
+<div id="view-gm-players" class="view">
+  <div class="card">
+    <div class="card-title">ОБЕРІТЬ ГРАВЦЯ ДЛЯ РЕДАГУВАННЯ</div>
+    <select id="gmPlayerSelect" onchange="renderSelectedPlayerGM()"></select>
+  </div>
+
+  <div id="gmPlayerEditor" style="display:none; flex-direction:column; gap:12px;">
+    <div class="card">
+      <div class="card-title">РЕСУРСИ ТА СТАТИ</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+        <div><small>HP:</small><input type="number" id="gmEditHp"></div>
+        <div><small>Мана:</small><input type="number" id="gmEditMana"></div>
+        <div><small>Золото:</small><input type="number" id="gmEditGold"></div>
+      </div>
+      <button class="ok" onclick="gmSavePlayerVitals()">ЗАСТОСУВАТИ РЕСУРСИ</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">ІНВЕНТАР ГРАВЦЯ</div>
       <div style="display:flex; gap:6px;">
-        <input type="text" id="saveNameInput" placeholder="Назва сувою..." style="flex:1;">
-        <button class="primary" onclick="saveBlueprint()">ЗБЕРЕГТИ</button>
+        <input type="text" id="gmGiveItemName" placeholder="Видати предмет...">
+        <input type="number" id="gmGiveItemQty" value="1" style="width:65px;">
+        <button class="ok" onclick="gmGiveItem()">ВИДАТИ</button>
       </div>
-      <div id="savedList" style="display:flex; flex-direction:column; gap:6px;"></div>
+      <div id="gmPlayerInvList" style="display:flex; flex-direction:column; gap:5px; margin-top:6px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">ДИСТАНЦІЙНИЙ ДОСТУП ДО РУН ТА КОНТУРІВ</div>
+      <div style="font-size:11px; color:var(--muted);">Натисніть на елемент, щоб миттєво відкрити або заблокувати його для цього гравця:</div>
+      <div style="font-weight:bold; font-size:11px; color:var(--accent); margin-top:4px;">КОНТУРИ ЗВ'ЯЗКУ:</div>
+      <div id="gmLinksMatrix"></div>
+      <div style="font-weight:bold; font-size:11px; color:var(--accent); margin-top:6px;">РУНИ ЕЛЕМЕНТІВ:</div>
+      <div id="gmRunesMatrix"></div>
     </div>
   </div>
 </div>
 
-<div class="modal-bg" id="gmModal">
-  <div class="modal">
-    <div class="modal-head"><span style="color:var(--danger);">ДЕШИФРАТОР МАЙСТРА (GM)</span><button onclick="closeModal('gmModal')">X</button></div>
-    <div class="modal-body">
-      <textarea id="gmPasteInput" placeholder="Вставте код формули гравця або оновіть з полотна..."></textarea>
-      <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button class="primary" style="flex:1;" onclick="decodeFormula()">РОЗШИФРУВАТИ</button>
-        <button style="border-color:var(--ok); color:var(--ok);" onclick="syncFromCanvas()">ОНОВИТИ З ПОЛОТНА</button>
-        <button class="danger" onclick="clearGMInput()">ОЧИСТИТИ</button>
-      </div>
-      <div class="gm-report" id="gmReport">Очікування коду...</div>
+<!-- GM ВКЛАДКА 3: СТВОРЕННЯ ІНВАЙТ-ХЕШУ -->
+<div id="view-gm-create" class="view">
+  <div class="card">
+    <div class="card-title">СТВОРИТИ ЗАГОТОВКУ ПЕРСОНАЖА (ХЕШ)</div>
+    <input type="text" id="newCharName" placeholder="Ім'я персонажа (напр. Норн)">
+    <input type="text" id="newCharClass" placeholder="Клас / Раса (напр. Паладин / Людина)">
+    <input type="text" id="newCharAvatar" placeholder="URL аватарки (необов'язково)">
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+      <div><small>Макс HP:</small><input type="number" id="newCharHp" value="30"></div>
+      <div><small>Макс Мана:</small><input type="number" id="newCharMana" value="20"></div>
+      <div><small>Золото:</small><input type="number" id="newCharGold" value="50"></div>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;">
+      <div><small>СИЛ:</small><input type="number" id="stStr" value="14"></div>
+      <div><small>СПР:</small><input type="number" id="stDex" value="12"></div>
+      <div><small>СТА:</small><input type="number" id="stCon" value="14"></div>
+      <div><small>ІНТ:</small><input type="number" id="stInt" value="10"></div>
+      <div><small>МУД:</small><input type="number" id="stWis" value="12"></div>
+      <div><small>ХАР:</small><input type="number" id="stCha" value="15"></div>
+    </div>
+    <input type="text" id="newCharStartItems" placeholder="Стартові речі через кому (Меч, Щит, Зілля лікування)">
+    <button class="primary" onclick="createInviteHash()">ЗГЕНЕРУВАТИ ХЕШ ДЛЯ ГРАВЦЯ</button>
+    <div id="generatedHashBox" style="display:none; background:#090d16; border:1px solid var(--ok); padding:10px; border-radius:4px; text-align:center;">
+      <div style="font-size:11px; color:var(--muted);">Передайте цей код гравцю для реєстрації:</div>
+      <div id="generatedHashVal" style="font-size:20px; font-weight:bold; color:var(--ok); margin:6px 0; user-select:all;"></div>
     </div>
   </div>
 </div>
+
+<!-- FIREBASE SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
 <script>
-const GM_PASSWORD = "OVERLORD-2012";
+// ==========================================
+// 1. НАЛАШТУВАННЯ FIREBASE ТА ПАРОЛЯ ГМ
+// ==========================================
+const GM_MASTER_PASS = "OVERLORD-2012";
 
+const firebaseConfig = {
+  apiKey: "ВСТАВ_СВІЙ_API_KEY",
+  authDomain: "ВСТАВ_СВІЙ_PROJECT.firebaseapp.com",
+  databaseURL: "https://ВСТАВ_СВІЙ_PROJECT-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "ВСТАВ_СВІЙ_PROJECT",
+  storageBucket: "ВСТАВ_СВІЙ_PROJECT.appspot.com",
+  messagingSenderId: "00000000000",
+  appId: "1:00000000000:web:0000000000"
+};
+
+let db = null;
+try {
+  firebase.initializeApp(firebaseConfig);
+  db = firebase.database();
+  db.ref('.info/connected').on('value', (snap) => {
+    const st = document.getElementById('dbStatus');
+    if (snap.val() === true) {
+      st.textContent = 'МЕРЕЖА: ПІДКЛЮЧЕНО';
+      st.style.color = 'var(--ok)';
+    } else {
+      st.textContent = 'МЕРЕЖА: ОЧІКУВАННЯ...';
+      st.style.color = 'var(--warn)';
+    }
+  });
+} catch (e) {
+  document.getElementById('dbStatus').textContent = 'ПОМИЛКА КОНФІГУРАЦІЇ FIREBASE';
+  document.getElementById('dbStatus').style.color = 'var(--danger)';
+}
+
+// ==========================================
+// 2. БАЗА РУН І КОНТУРІВ (AETHER-CAD)
+// ==========================================
 const LINKS_DB = [
-  { id: 'l1', type: 1, code: 'MONO-14', name: 'Звязок 1', cost: 3,   color: '#00f0ff' },
-  { id: 'l2', type: 2, code: 'DUAL-72', name: 'Звязок 2', cost: 8,   color: '#ffb800' },
-  { id: 'l3', type: 3, code: 'TRIA-49', name: 'Звязок 3', cost: 18,  color: '#ff3b5c' },
-  { id: 'l4', type: 4, code: 'SING-9X', name: 'Сингуляр', cost: 100, color: '#d500f9' }
+  { id: 'l1', type: 1, name: 'Звязок 1', cost: 3,   color: '#00f0ff' },
+  { id: 'l2', type: 2, name: 'Звязок 2', cost: 8,   color: '#ffb800' },
+  { id: 'l3', type: 3, name: 'Звязок 3', cost: 18,  color: '#ff3b5c' },
+  { id: 'l4', type: 4, name: 'Сингуляр', cost: 100, color: '#d500f9' }
 ];
 
 const RUNES_DB = [
-  { id: 'fire',  code: 'IGNIS-01', name: 'Вогонь',     cost: 12,   color: '#ff5722', group: 'prime',   family: 'fire',  opp: 'water', dmg: '1d6 вогню' },
-  { id: 'water', code: 'AQUA-02',  name: 'Вода',       cost: 12,   color: '#00bcd4', group: 'prime',   family: 'water', opp: 'fire',  dmg: '1d4 гідроудару' },
-  { id: 'earth', code: 'TERRA-03', name: 'Земля',      cost: 12,   color: '#8d6e63', group: 'prime',   family: 'earth', opp: 'air',   dmg: '1d6 дроблення' },
-
-  { id: 'heat',  code: 'THERM-11', name: 'Тепло',      cost: 4,    color: '#ff9800', group: 'derived', family: 'fire',  opp: 'cold',  dmg: '+2 вогню' },
-  { id: 'smoke', code: 'FUMUS-12', name: 'Дим',        cost: 4,    color: '#90a4ae', group: 'derived', family: 'fire',  opp: '',      dmg: 'завіса 10 фт.' },
-  { id: 'cold',  code: 'CRYO-13',  name: 'Холод',      cost: 4,    color: '#80deea', group: 'derived', family: 'water', opp: 'heat',  dmg: '1d4 холоду' },
-  { id: 'flow',  code: 'FLUX-14',  name: 'Плинність',  cost: 4,    color: '#4dd0e1', group: 'derived', family: 'water', opp: 'dense', dmg: 'прискорення +10 фт.' },
-  { id: 'dense', code: 'GRAV-15',  name: 'Щільність',  cost: 4,    color: '#a1887f', group: 'derived', family: 'earth', opp: 'flow',  dmg: 'вага / опір +2' },
-  { id: 'dust',  code: 'PULV-16',  name: 'Пил',        cost: 4,    color: '#bcaaa4', group: 'derived', family: 'earth', opp: '',      dmg: 'засліплення 5 фт.' },
-  { id: 'press', code: 'BARO-17',  name: 'Тиск',       cost: 4,    color: '#b0bec5', group: 'derived', family: 'air',   opp: '',      dmg: 'відштовхування 10 фт.' },
-  { id: 'spark', code: 'VOLT-18',  name: 'Іскра',      cost: 4,    color: '#ffee58', group: 'derived', family: 'elec',  opp: '',      dmg: '1d4 блискавки' },
-  { id: 'shad',  code: 'UMBRA-19', name: 'Тінь',       cost: 4,    color: '#7986cb', group: 'derived', family: 'light', opp: 'light', dmg: 'темрява 10 фт.' },
-
-  { id: 'air',   code: 'AERO-21',  name: 'Повітря',    cost: 16,   color: '#cfd8dc', group: 'energy',  family: 'air',   opp: 'earth', dmg: 'радіус +10 фт.' },
-  { id: 'elec',  code: 'ELEC-22',  name: 'Електро',    cost: 16,   color: '#ffea00', group: 'energy',  family: 'elec',  opp: '',      dmg: '1d8 блискавки' },
-  { id: 'light', code: 'LUX-23',   name: 'Світло',     cost: 16,   color: '#ffffff', group: 'energy',  family: 'light', opp: 'shad',  dmg: 'спалах 15 фт.' },
-  { id: 'magn',  code: 'MAGN-24',  name: 'Магнетизм',  cost: 16,   color: '#5c6bc0', group: 'energy',  family: 'elec',  opp: '',      dmg: 'притягнення 15 фт.' },
-
-  { id: 'metal', code: 'FERR-31',  name: 'Метал',      cost: 22,   color: '#78909c', group: 'complex', family: 'earth', opp: '',      dmg: '1d8 пробиття' },
-  { id: 'acid',  code: 'ACID-32',  name: 'Кислота',    cost: 22,   color: '#c6ff00', group: 'complex', family: 'water', opp: '',      dmg: '1d8 розїдання' },
-  { id: 'bio',   code: 'VITA-33',  name: 'Органіка',   cost: 22,   color: '#4caf50', group: 'complex', family: 'bio',   opp: 'void',  dmg: 'біо-вплив 1d6' },
-  { id: 'sound', code: 'SONO-34',  name: 'Звук',       cost: 22,   color: '#26a69a', group: 'complex', family: 'air',   opp: '',      dmg: '1d6 звуку (хвиля 15 фт.)' },
-  { id: 'vect',  code: 'VECT-35',  name: 'Вектор',     cost: 22,   color: '#42a5f5', group: 'complex', family: 'vect',  opp: '',      dmg: 'дальність +50 фт.' },
-
-  { id: 'void',  code: 'VOID-81',  name: 'Войд',       cost: 800,  color: '#9c27b0', group: 'secret',  family: 'void',  opp: 'bio',   dmg: '3d10 анігіляції' },
-  { id: 'ether', code: 'AETH-82',  name: 'Ефір',       cost: 1000, color: '#00f0ff', group: 'secret',  family: 'ether', opp: '',      dmg: 'абсолютний каталізатор' },
-  { id: 'grav',  code: 'GRAV-83',  name: 'Гравітація', cost: 1500, color: '#673ab7', group: 'secret',  family: 'grav',  opp: '',      dmg: '4d10 силового (радіус 30 фт.)' },
-  { id: 'space', code: 'SPAT-84',  name: 'Простір',    cost: 1800, color: '#2979ff', group: 'secret',  family: 'space', opp: '',      dmg: 'викривлення простору (60 фт.)' },
-  { id: 'soul',  code: 'ANIM-85',  name: 'Душа',       cost: 2000, color: '#ff1744', group: 'secret',  family: 'soul',  opp: '',      dmg: 'вплив на свідомість/волю' },
-  { id: 'time',  code: 'CHRO-86',  name: 'Час',        cost: 3000, color: '#ffd740', group: 'secret',  family: 'time',  opp: '',      dmg: 'темпоральна аномалія' }
+  { id: 'fire',  name: 'Вогонь',     cost: 12,   color: '#ff5722', group: 'prime',   family: 'fire',  opp: 'water', dmg: '1d6 вогню' },
+  { id: 'water', name: 'Вода',       cost: 12,   color: '#00bcd4', group: 'prime',   family: 'water', opp: 'fire',  dmg: '1d4 гідроудару' },
+  { id: 'earth', name: 'Земля',      cost: 12,   color: '#8d6e63', group: 'prime',   family: 'earth', opp: 'air',   dmg: '1d6 дроблення' },
+  { id: 'heat',  name: 'Тепло',      cost: 4,    color: '#ff9800', group: 'derived', family: 'fire',  opp: 'cold',  dmg: '+2 вогню' },
+  { id: 'smoke', name: 'Дим',        cost: 4,    color: '#90a4ae', group: 'derived', family: 'fire',  opp: '',      dmg: 'завіса 10 фт.' },
+  { id: 'cold',  name: 'Холод',      cost: 4,    color: '#80deea', group: 'derived', family: 'water', opp: 'heat',  dmg: '1d4 холоду' },
+  { id: 'flow',  name: 'Плинність',  cost: 4,    color: '#4dd0e1', group: 'derived', family: 'water', opp: 'dense', dmg: 'прискорення +10 фт.' },
+  { id: 'dense', name: 'Щільність',  cost: 4,    color: '#a1887f', group: 'derived', family: 'earth', opp: 'flow',  dmg: 'вага / опір +2' },
+  { id: 'dust',  name: 'Пил',        cost: 4,    color: '#bcaaa4', group: 'derived', family: 'earth', opp: '',      dmg: 'засліплення 5 фт.' },
+  { id: 'press', name: 'Тиск',       cost: 4,    color: '#b0bec5', group: 'derived', family: 'air',   opp: '',      dmg: 'відштовхування 10 фт.' },
+  { id: 'spark', name: 'Іскра',      cost: 4,    color: '#ffee58', group: 'derived', family: 'elec',  opp: '',      dmg: '1d4 блискавки' },
+  { id: 'shad',  name: 'Тінь',       cost: 4,    color: '#7986cb', group: 'derived', family: 'light', opp: 'light', dmg: 'темрява 10 фт.' },
+  { id: 'air',   name: 'Повітря',    cost: 16,   color: '#cfd8dc', group: 'energy',  family: 'air',   opp: 'earth', dmg: 'радіус +10 фт.' },
+  { id: 'elec',  name: 'Електро',    cost: 16,   color: '#ffea00', group: 'energy',  family: 'elec',  opp: '',      dmg: '1d8 блискавки' },
+  { id: 'light', name: 'Світло',     cost: 16,   color: '#ffffff', group: 'energy',  family: 'light', opp: 'shad',  dmg: 'спалах 15 фт.' },
+  { id: 'magn',  name: 'Магнетизм',  cost: 16,   color: '#5c6bc0', group: 'energy',  family: 'elec',  opp: '',      dmg: 'притягнення 15 фт.' },
+  { id: 'metal', name: 'Метал',      cost: 22,   color: '#78909c', group: 'complex', family: 'earth', opp: '',      dmg: '1d8 пробиття' },
+  { id: 'acid',  name: 'Кислота',    cost: 22,   color: '#c6ff00', group: 'complex', family: 'water', opp: '',      dmg: '1d8 розїдання' },
+  { id: 'bio',   name: 'Органіка',   cost: 22,   color: '#4caf50', group: 'complex', family: 'bio',   opp: 'void',  dmg: 'біо-вплив 1d6' },
+  { id: 'sound', name: 'Звук',       cost: 22,   color: '#26a69a', group: 'complex', family: 'air',   opp: '',      dmg: '1d6 звуку (хвиля 15 фт.)' },
+  { id: 'vect',  name: 'Вектор',     cost: 22,   color: '#42a5f5', group: 'complex', family: 'vect',  opp: '',      dmg: 'дальність +50 фт.' },
+  { id: 'void',  name: 'Войд',       cost: 800,  color: '#9c27b0', group: 'secret',  family: 'void',  opp: 'bio',   dmg: '3d10 анігіляції' },
+  { id: 'ether', name: 'Ефір',       cost: 1000, color: '#00f0ff', group: 'secret',  family: 'ether', opp: '',      dmg: 'абсолютний каталізатор' },
+  { id: 'grav',  name: 'Гравітація', cost: 1500, color: '#673ab7', group: 'secret',  family: 'grav',  opp: '',      dmg: '4d10 силового (радіус 30 фт.)' },
+  { id: 'space', name: 'Простір',    cost: 1800, color: '#2979ff', group: 'secret',  family: 'space', opp: '',      dmg: 'викривлення простору (60 фт.)' },
+  { id: 'soul',  name: 'Душа',       cost: 2000, color: '#ff1744', group: 'secret',  family: 'soul',  opp: '',      dmg: 'вплив на свідомість/волю' },
+  { id: 'time',  name: 'Час',        cost: 3000, color: '#ffd740', group: 'secret',  family: 'time',  opp: '',      dmg: 'темпоральна аномалія' }
 ];
 
-function getNodeRadius(cost) {
-  if (cost <= 5) return 20;
-  if (cost <= 12) return 25;
-  if (cost <= 16) return 28;
-  if (cost <= 25) return 31;
-  if (cost <= 1000) return 38;
-  if (cost <= 2000) return 43;
-  return 48;
+// ==========================================
+// 3. СТАН СЕСІЇ ТА АВТОРИЗАЦІЯ
+// ==========================================
+let currentUser = null; // нікнейм гравця або 'GM'
+let playerData = null;
+let allPlayersCache = {};
+
+async function hashText(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-let unlockedIds = [];
-let unlockedLinks = [];
-try {
-  unlockedIds = JSON.parse(localStorage.getItem('aether_unlocked') || '[]');
-  unlockedLinks = JSON.parse(localStorage.getItem('aether_links') || '[]');
-} catch (e) {}
+function showToast(msg, color = 'var(--accent)') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.borderColor = color;
+  t.style.color = color;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2800);
+}
 
-let isGM = false;
-let nodes = [];
-let links = [];
-let currentTool = 'move';
-let linkStartNode = null;
-let cam = { x: 0, y: 0, zoom: 1 };
-let isPanning = false, panStart = { x: 0, y: 0 };
-let draggingNode = null, dragOffset = { x: 0, y: 0 };
-let initialPinchDist = null, initialZoom = 1;
+function switchAuthTab(tab) {
+  ['Login', 'Reg', 'Gm'].forEach(k => {
+    document.getElementById('tab' + k + 'Btn').classList.remove('active');
+    document.getElementById('form' + k).style.display = 'none';
+  });
+  const cap = tab.charAt(0).toUpperCase() + tab.slice(1);
+  document.getElementById('tab' + cap + 'Btn').classList.add('active');
+  document.getElementById('form' + cap).style.display = 'flex';
+}
 
-let audioCtx = null, soundEnabled = false, ambientTimer = null;
+async function registerWithHash() {
+  const hash = document.getElementById('regHash').value.trim().toUpperCase();
+  const nick = document.getElementById('regNick').value.trim().toLowerCase();
+  const pass = document.getElementById('regPass').value;
+
+  if (!hash || !nick || !pass) return showToast('Заповніть усі поля!', 'var(--warn)');
+  if (!/^[a-z0-9_]+$/.test(nick)) return showToast('Логін: лише англ. літери, цифри та _', 'var(--warn)');
+
+  const inviteSnap = await db.ref('invites/' + hash).once('value');
+  if (!inviteSnap.exists()) return showToast('Невірний або вже використаний хеш!', 'var(--danger)');
+
+  const userSnap = await db.ref('users/' + nick).once('value');
+  if (userSnap.exists()) return showToast('Цей логін вже зайнятий!', 'var(--danger)');
+
+  const template = inviteSnap.val();
+  const passHash = await hashText(pass);
+
+  const newProfile = {
+    nick: nick,
+    passHash: passHash,
+    charName: template.charName,
+    charClass: template.charClass,
+    avatar: template.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${nick}`,
+    hp: template.hp, maxHp: template.hp,
+    mana: template.mana, maxMana: template.mana,
+    gold: template.gold,
+    stats: template.stats,
+    inventory: template.inventory || [],
+    unlockedRunes: [],
+    unlockedLinks: ['l1'],
+    notes: ''
+  };
+
+  await db.ref('users/' + nick).set(newProfile);
+  await db.ref('invites/' + hash).remove();
+
+  localStorage.setItem('nri_session', JSON.stringify({ role: 'player', nick, passHash }));
+  startPlayerSession(nick);
+  showToast(`Ідентифікацію пройдено! Вітаємо, ${template.charName}!`, 'var(--ok)');
+}
+
+async function loginPlayer() {
+  const nick = document.getElementById('loginNick').value.trim().toLowerCase();
+  const pass = document.getElementById('loginPass').value;
+  if (!nick || !pass) return showToast('Введіть логін і пароль', 'var(--warn)');
+
+  const snap = await db.ref('users/' + nick).once('value');
+  if (!snap.exists()) return showToast('Користувача не знайдено', 'var(--danger)');
+
+  const passHash = await hashText(pass);
+  if (snap.val().passHash !== passHash) return showToast('Невірний пароль!', 'var(--danger)');
+
+  localStorage.setItem('nri_session', JSON.stringify({ role: 'player', nick, passHash }));
+  startPlayerSession(nick);
+}
+
+function loginGM() {
+  const pass = document.getElementById('gmPassInput').value;
+  if (pass !== GM_MASTER_PASS) return showToast('Доступ заборонено!', 'var(--danger)');
+  localStorage.setItem('nri_session', JSON.stringify({ role: 'gm' }));
+  startGmSession();
+}
+
+function logout() {
+  localStorage.removeItem('nri_session');
+  location.reload();
+}
+
+// ==========================================
+// 4. СЕСІЯ ГРАВЦЯ (REAL-TIME СИНХРОНІЗАЦІЯ)
+// ==========================================
+function startPlayerSession(nick) {
+  currentUser = nick;
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('playerNav').style.display = 'flex';
+  document.getElementById('gmNav').style.display = 'none';
+
+  db.ref('users/' + nick).on('value', (snap) => {
+    playerData = snap.val();
+    if (!playerData) return;
+    renderPlayerUI();
+    renderPalette();
+  });
+
+  db.ref('global/quests').on('value', (snap) => {
+    document.getElementById('globalQuestsBox').textContent = snap.val() || 'Активних завдань немає.';
+  });
+}
+
+function renderPlayerUI() {
+  document.getElementById('headerTitle').textContent = playerData.charName.toUpperCase();
+  document.getElementById('pWelcome').textContent = `ВІТАЄМО В СИСТЕМІ, ${playerData.charName.toUpperCase()}`;
+  document.getElementById('pCharName').textContent = playerData.charName;
+  document.getElementById('pCharClass').textContent = playerData.charClass;
+  document.getElementById('pAvatar').src = playerData.avatar;
+
+  document.getElementById('pHp').textContent = playerData.hp;
+  document.getElementById('pMaxHp').textContent = playerData.maxHp;
+  document.getElementById('pMana').textContent = playerData.mana;
+  document.getElementById('pMaxMana').textContent = playerData.maxMana;
+  document.getElementById('pGold').textContent = playerData.gold;
+
+  // Стати
+  const sGrid = document.getElementById('pStatsGrid');
+  sGrid.innerHTML = '';
+  const labels = { str: 'СИЛ', dex: 'СПР', con: 'СТА', int: 'ІНТ', wis: 'МУД', cha: 'ХАР' };
+  Object.keys(labels).forEach(k => {
+    const val = playerData.stats?.[k] || 10;
+    sGrid.innerHTML += `<div class="stat-cell"><span style="font-size:11px;color:var(--muted)">${labels[k]}</span><b>${val}</b></div>`;
+  });
+
+  // Інвентар
+  const invList = document.getElementById('invList');
+  invList.innerHTML = '';
+  const items = playerData.inventory || [];
+  if (items.length === 0) {
+    invList.innerHTML = '<div style="color:var(--muted); font-size:12px;">Рюкзак порожній.</div>';
+  } else {
+    items.forEach((item, idx) => {
+      invList.innerHTML += `
+        <div class="inv-item">
+          <div><b>${item.name}</b> <span style="color:var(--accent)">x${item.qty}</span></div>
+          <div class="inv-actions">
+            <button onclick="playerChangeItemQty(${idx}, -1)">-1</button>
+            <button onclick="playerChangeItemQty(${idx}, 1)">+1</button>
+            <button class="danger" onclick="playerRemoveItem(${idx})">X</button>
+          </div>
+        </div>`;
+    });
+  }
+
+  // Нотатки (не перезаписувати, якщо гравець зараз друкує)
+  const notesEl = document.getElementById('playerNotesArea');
+  if (document.activeElement !== notesEl) {
+    notesEl.value = playerData.notes || '';
+  }
+}
+
+async function changeVital(field, delta) {
+  const newVal = Math.max(0, (playerData[field] || 0) + delta);
+  await db.ref(`users/${currentUser}/${field}`).set(newVal);
+}
+
+async function playerAddItem() {
+  const name = document.getElementById('newItemName').value.trim();
+  const qty = parseInt(document.getElementById('newItemQty').value, 10) || 1;
+  if (!name) return;
+
+  const inv = [...(playerData.inventory || [])];
+  const existing = inv.find(i => i.name.toLowerCase() === name.toLowerCase());
+  if (existing) existing.qty += qty;
+  else inv.push({ name, qty });
+
+  await db.ref(`users/${currentUser}/inventory`).set(inv);
+  await pushLog('add_item', `${playerData.charName} САМ додав предмет: ${name} (${qty} шт.)`, { nick: currentUser, itemName: name, qty });
+  document.getElementById('newItemName').value = '';
+  showToast(`Додано: ${name}`);
+}
+
+async function playerChangeItemQty(idx, delta) {
+  const inv = [...(playerData.inventory || [])];
+  const item = inv[idx];
+  if (!item) return;
+
+  if (item.qty + delta <= 0) {
+    return playerRemoveItem(idx);
+  }
+  item.qty += delta;
+  await db.ref(`users/${currentUser}/inventory`).set(inv);
+  const actionText = delta < 0 ? `використав/зменшив` : `додав`;
+  await pushLog(delta < 0 ? 'remove_item' : 'add_item', `${playerData.charName} САМ ${actionText}: ${item.name} (${Math.abs(delta)} шт.)`, { nick: currentUser, itemName: item.name, qty: Math.abs(delta) });
+}
+
+async function playerRemoveItem(idx) {
+  const inv = [...(playerData.inventory || [])];
+  const removed = inv.splice(idx, 1)[0];
+  await db.ref(`users/${currentUser}/inventory`).set(inv);
+  await pushLog('remove_item', `${playerData.charName} САМ видалив: ${removed.name} (${removed.qty} шт.)`, { nick: currentUser, itemName: removed.name, qty: removed.qty });
+  showToast(`Видалено: ${removed.name}`, 'var(--warn)');
+}
+
+async function savePlayerNotes() {
+  const txt = document.getElementById('playerNotesArea').value;
+  await db.ref(`users/${currentUser}/notes`).set(txt);
+  showToast('Нотатки збережено!');
+}
+
+async function updateAvatar() {
+  const url = document.getElementById('newAvatarUrl').value.trim();
+  if (!url) return;
+  await db.ref(`users/${currentUser}/avatar`).set(url);
+  document.getElementById('newAvatarUrl').value = '';
+  showToast('Аватар оновлено!');
+}
+
+async function pushLog(type, text, meta = {}) {
+  await db.ref('logs').push({
+    type, text, meta,
+    time: new Date().toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }),
+    status: 'pending'
+  });
+}
+
+// ==========================================
+// 5. СЕСІЯ МАЙСТРА (GM АДМІНКА)
+// ==========================================
+function startGmSession() {
+  currentUser = 'GM';
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('playerNav').style.display = 'none';
+  document.getElementById('gmNav').style.display = 'flex';
+  document.getElementById('headerTitle').textContent = 'ПАНЕЛЬ МАЙСТРА';
+  document.getElementById('roleBadge').textContent = 'GM OVERLORD';
+  document.getElementById('roleBadge').classList.add('gm');
+  document.getElementById('playerProfileSettings').style.display = 'none';
+  document.getElementById('gmQuestSettings').style.display = 'flex';
+
+  openTab('gm-logs', document.querySelector('#gmNav button'));
+  renderPalette();
+
+  // Слухаємо гравців
+  db.ref('users').on('value', (snap) => {
+    allPlayersCache = snap.val() || {};
+    const sel = document.getElementById('gmPlayerSelect');
+    const prev = sel.value;
+    sel.innerHTML = '<option value="">-- Оберіть гравця --</option>';
+    Object.keys(allPlayersCache).forEach(nick => {
+      const p = allPlayersCache[nick];
+      sel.innerHTML += `<option value="${nick}">${p.charName} (@${nick})</option>`;
+    });
+    if (prev && allPlayersCache[prev]) sel.value = prev;
+    renderSelectedPlayerGM();
+  });
+
+  // Слухаємо живий лог
+  db.ref('logs').limitToLast(30).on('value', (snap) => {
+    const list = document.getElementById('gmLogsList');
+    const data = snap.val();
+    if (!data) {
+      list.innerHTML = '<div style="color:var(--muted); font-size:12px;">Лог порожній.</div>';
+      return;
+    }
+    list.innerHTML = '';
+    const keys = Object.keys(data).reverse();
+    keys.forEach(id => {
+      const item = data[id];
+      const isSpell = item.type === 'spell';
+      const isResolved = item.status !== 'pending';
+      let buttonsHtml = '';
+      if (!isResolved && !isSpell) {
+        buttonsHtml = `
+          <div style="display:flex; gap:6px; margin-top:4px;">
+            <button class="ok" onclick="gmResolveLog('${id}', 'approved')">✔ ПІДТВЕРДИТИ</button>
+            <button class="danger" onclick="gmResolveLog('${id}', 'reverted')">✖ ВІДКОТИТИ НАЗАД</button>
+          </div>`;
+      } else if (isSpell) {
+        buttonsHtml = `
+          <div style="display:flex; gap:6px; margin-top:4px;">
+            <button class="primary" onclick="gmLoadSpellToCanvas('${id}')">ЗАВАНТАЖИТИ НА ПОЛОТНО</button>
+          </div>`;
+      } else {
+        buttonsHtml = `<div style="font-size:10px; color:var(--muted);">Статус: ${item.status === 'approved' ? '✔ Підтверджено' : '✖ Відкочено'}</div>`;
+      }
+
+      list.innerHTML += `
+        <div class="log-entry ${isResolved ? 'resolved' : ''} ${isSpell ? 'spell' : ''}">
+          <div><span style="color:var(--muted)">[${item.time}]</span> ${item.text}</div>
+          ${buttonsHtml}
+        </div>`;
+    });
+  });
+
+  db.ref('global/quests').once('value', (snap) => {
+    document.getElementById('gmGlobalQuestInput').value = snap.val() || '';
+  });
+}
+
+async function gmResolveLog(logId, decision) {
+  const snap = await db.ref('logs/' + logId).once('value');
+  const log = snap.val();
+  if (!log) return;
+
+  if (decision === 'reverted' && log.meta && log.meta.nick) {
+    const pSnap = await db.ref('users/' + log.meta.nick).once('value');
+    const p = pSnap.val();
+    if (p) {
+      const inv = [...(p.inventory || [])];
+      if (log.type === 'remove_item') {
+        // Повертаємо видалений предмет назад
+        const ex = inv.find(i => i.name === log.meta.itemName);
+        if (ex) ex.qty += log.meta.qty;
+        else inv.push({ name: log.meta.itemName, qty: log.meta.qty });
+      } else if (log.type === 'add_item') {
+        // Забираємо самовільно доданий предмет
+        const idx = inv.findIndex(i => i.name === log.meta.itemName);
+        if (idx !== -1) {
+          inv[idx].qty -= log.meta.qty;
+          if (inv[idx].qty <= 0) inv.splice(idx, 1);
+        }
+      }
+      await db.ref(`users/${log.meta.nick}/inventory`).set(inv);
+    }
+  }
+  await db.ref(`logs/${logId}/status`).set(decision);
+  showToast(decision === 'approved' ? 'Дію підтверджено' : 'Дію відкочено!', decision === 'approved' ? 'var(--ok)' : 'var(--danger)');
+}
+
+function gmLoadSpellToCanvas(logId) {
+  db.ref('logs/' + logId).once('value', (snap) => {
+    const log = snap.val();
+    if (log && log.meta && log.meta.spellData) {
+      nodes = log.meta.spellData.nodes || [];
+      links = log.meta.spellData.links || [];
+      updateStats();
+      openTab('cad', document.querySelectorAll('#gmNav button')[3]);
+      showToast('Формулу завантажено на полотно!');
+    }
+  });
+}
+
+function clearGmLogs() {
+  if (confirm('Очистити всю історію подій?')) db.ref('logs').remove();
+}
+
+function renderSelectedPlayerGM() {
+  const nick = document.getElementById('gmPlayerSelect').value;
+  const editor = document.getElementById('gmPlayerEditor');
+  if (!nick || !allPlayersCache[nick]) {
+    editor.style.display = 'none';
+    return;
+  }
+  editor.style.display = 'flex';
+  const p = allPlayersCache[nick];
+
+  document.getElementById('gmEditHp').value = p.hp;
+  document.getElementById('gmEditMana').value = p.mana;
+  document.getElementById('gmEditGold').value = p.gold;
+
+  // Інвентар гравця
+  const invEl = document.getElementById('gmPlayerInvList');
+  invEl.innerHTML = '';
+  (p.inventory || []).forEach((item, idx) => {
+    invEl.innerHTML += `
+      <div class="inv-item">
+        <span>${item.name} <b>x${item.qty}</b></span>
+        <button class="danger" onclick="gmRemovePlayerItem('${nick}', ${idx})">ЗАБРАТИ</button>
+      </div>`;
+  });
+
+  // Матриця контурів
+  const uLinks = p.unlockedLinks || [];
+  const lMat = document.getElementById('gmLinksMatrix');
+  lMat.innerHTML = '';
+  LINKS_DB.forEach(l => {
+    const has = uLinks.includes(l.id);
+    lMat.innerHTML += `<span class="rune-chip ${has ? 'unlocked' : ''}" onclick="gmToggleAccess('${nick}', 'unlockedLinks', '${l.id}')">${l.name}</span>`;
+  });
+
+  // Матриця рун
+  const uRunes = p.unlockedRunes || [];
+  const rMat = document.getElementById('gmRunesMatrix');
+  rMat.innerHTML = '';
+  RUNES_DB.forEach(r => {
+    const has = uRunes.includes(r.id);
+    rMat.innerHTML += `<span class="rune-chip ${has ? 'unlocked' : ''}" style="border-left:3px solid ${r.color}" onclick="gmToggleAccess('${nick}', 'unlockedRunes', '${r.id}')">${r.name}</span>`;
+  });
+}
+
+async function gmSavePlayerVitals() {
+  const nick = document.getElementById('gmPlayerSelect').value;
+  if (!nick) return;
+  await db.ref('users/' + nick).update({
+    hp: parseInt(document.getElementById('gmEditHp').value, 10) || 0,
+    mana: parseInt(document.getElementById('gmEditMana').value, 10) || 0,
+    gold: parseInt(document.getElementById('gmEditGold').value, 10) || 0
+  });
+  showToast('Ресурси оновлено!', 'var(--ok)');
+}
+
+async function gmGiveItem() {
+  const nick = document.getElementById('gmPlayerSelect').value;
+  const name = document.getElementById('gmGiveItemName').value.trim();
+  const qty = parseInt(document.getElementById('gmGiveItemQty').value, 10) || 1;
+  if (!nick || !name) return;
+
+  const inv = [...(allPlayersCache[nick].inventory || [])];
+  const ex = inv.find(i => i.name.toLowerCase() === name.toLowerCase());
+  if (ex) ex.qty += qty;
+  else inv.push({ name, qty });
+
+  await db.ref(`users/${nick}/inventory`).set(inv);
+  document.getElementById('gmGiveItemName').value = '';
+  showToast(`Видано: ${name}`, 'var(--ok)');
+}
+
+async function gmRemovePlayerItem(nick, idx) {
+  const inv = [...(allPlayersCache[nick].inventory || [])];
+  inv.splice(idx, 1);
+  await db.ref(`users/${nick}/inventory`).set(inv);
+  showToast('Предмет вилучено', 'var(--warn)');
+}
+
+async function gmToggleAccess(nick, field, itemId) {
+  const list = [...(allPlayersCache[nick][field] || [])];
+  const idx = list.indexOf(itemId);
+  if (idx === -1) list.push(itemId);
+  else list.splice(idx, 1);
+  await db.ref(`users/${nick}/${field}`).set(list);
+}
+
+async function createInviteHash() {
+  const charName = document.getElementById('newCharName').value.trim();
+  const charClass = document.getElementById('newCharClass').value.trim();
+  if (!charName) return showToast('Введіть ім’я персонажа!', 'var(--warn)');
+
+  const hash = charName.slice(0, 4).toUpperCase().replace(/[^A-ZА-ЯІЇЄ]/g, 'HERO') + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+  const rawItems = document.getElementById('newCharStartItems').value.split(',').map(s => s.trim()).filter(Boolean);
+  const inventory = rawItems.map(name => ({ name, qty: 1 }));
+
+  const template = {
+    charName,
+    charClass: charClass || 'Шукач пригод',
+    avatar: document.getElementById('newCharAvatar').value.trim(),
+    hp: parseInt(document.getElementById('newCharHp').value, 10) || 20,
+    mana: parseInt(document.getElementById('newCharMana').value, 10) || 10,
+    gold: parseInt(document.getElementById('newCharGold').value, 10) || 0,
+    stats: {
+      str: parseInt(document.getElementById('stStr').value, 10) || 10,
+      dex: parseInt(document.getElementById('stDex').value, 10) || 10,
+      con: parseInt(document.getElementById('stCon').value, 10) || 10,
+      int: parseInt(document.getElementById('stInt').value, 10) || 10,
+      wis: parseInt(document.getElementById('stWis').value, 10) || 10,
+      cha: parseInt(document.getElementById('stCha').value, 10) || 10
+    },
+    inventory
+  };
+
+  await db.ref('invites/' + hash).set(template);
+  document.getElementById('generatedHashVal').textContent = hash;
+  document.getElementById('generatedHashBox').style.display = 'block';
+  showToast('Хеш створено!', 'var(--ok)');
+}
+
+async function saveGlobalQuests() {
+  const txt = document.getElementById('gmGlobalQuestInput').value;
+  await db.ref('global/quests').set(txt);
+  showToast('Оновлено для всіх гравців!', 'var(--ok)');
+}
+
+// ==========================================
+// 6. НАВІГАЦІЯ ТА ЗВУК
+// ==========================================
+function openTab(tabId, btnEl) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + tabId).classList.add('active');
+  if (btnEl) {
+    btnEl.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+    btnEl.classList.add('active');
+  }
+  if (tabId === 'cad') setTimeout(resizeCanvas, 50);
+}
+
+let audioCtx = null, soundEnabled = false, ambientTimer = null, ambientVol = 0.04;
 function playTone(freq, type, dur, vol) {
   if (!soundEnabled) return;
   try {
@@ -242,190 +1002,124 @@ function playTone(freq, type, dur, vol) {
 
 function toggleSound() {
   soundEnabled = !soundEnabled;
-  const btn = document.getElementById('soundBtn');
+  const qBtn = document.getElementById('quickSoundBtn');
+  const sBtn = document.getElementById('settingsSoundBtn');
   if (soundEnabled) {
-    btn.textContent = 'ЗВУК: УВІМК';
-    btn.classList.add('primary');
-    playTone(587.33, 'triangle', 0.2, 0.12);
+    qBtn.textContent = '🔊';
+    sBtn.textContent = 'ВИМКНУТИ ЗВУК';
+    playTone(587.33, 'triangle', 0.2, 0.1);
     const notes = [130.81, 146.83, 164.81, 196.00];
     let step = 0;
-    const loop = function() {
+    const loop = () => {
       if (!soundEnabled) return;
-      playTone(notes[step % notes.length], 'sine', 1.8, 0.035);
+      playTone(notes[step % notes.length], 'sine', 1.8, ambientVol);
       step++;
       ambientTimer = setTimeout(loop, 2400);
     };
     loop();
   } else {
-    btn.textContent = 'ЗВУК: ВИМК';
-    btn.classList.remove('primary');
+    qBtn.textContent = '🔇';
+    sBtn.textContent = 'УВІМКНУТИ ЗВУК';
     clearTimeout(ambientTimer);
   }
 }
 
-function showToast(msg, color) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.style.borderColor = color || 'var(--accent)';
-  t.style.color = color || 'var(--accent)';
-  t.classList.add('show');
-  clearTimeout(t._timer);
-  t._timer = setTimeout(function() { t.classList.remove('show'); }, 2800);
+// ==========================================
+// 7. РУШІЙ AETHER-CAD (ІНТЕГРОВАНИЙ)
+// ==========================================
+let nodes = [], links = [], currentTool = 'move', linkStartNode = null;
+let cam = { x: 0, y: 0, zoom: 1 }, isPanning = false, panStart = { x: 0, y: 0 };
+let draggingNode = null, dragOffset = { x: 0, y: 0 };
+
+function getNodeRadius(cost) {
+  if (cost <= 5) return 20;
+  if (cost <= 12) return 25;
+  if (cost <= 16) return 28;
+  if (cost <= 25) return 31;
+  return 38;
 }
 
 function renderPalette() {
+  const isGM = currentUser === 'GM';
+  const uLinks = isGM ? LINKS_DB.map(l => l.id) : (playerData?.unlockedLinks || []);
+  const uRunes = isGM ? RUNES_DB.map(r => r.id) : (playerData?.unlockedRunes || []);
+
   const lPal = document.getElementById('linksPalette');
   lPal.innerHTML = '';
-  const visibleLinks = isGM ? LINKS_DB : LINKS_DB.filter(function(l) { return unlockedLinks.includes(l.id); });
-  visibleLinks.forEach(function(l) {
+  LINKS_DB.filter(l => uLinks.includes(l.id)).forEach(l => {
     const btn = document.createElement('button');
-    btn.textContent = l.name + ' (+' + l.cost + ')';
+    btn.textContent = `${l.name} (+${l.cost})`;
     btn.style.borderColor = l.color;
     if (currentTool === 'link' + l.type) btn.classList.add('active');
-    btn.onclick = function() { setTool('link' + l.type, btn); };
+    btn.onclick = () => setTool('link' + l.type, btn);
     lPal.appendChild(btn);
   });
 
   const pal = document.getElementById('runesPalette');
   pal.innerHTML = '';
-  const list = isGM ? RUNES_DB : RUNES_DB.filter(function(r) { return unlockedIds.includes(r.id); });
-  if (list.length === 0) {
-    pal.innerHTML = '<span class="empty-hint">[ МАГІЧНИХ ЕЛЕМЕНТІВ НЕ ВИЯВЛЕНО. ВВЕДІТЬ КОД ДОСЛІДЖЕННЯ ]</span>';
+  const availRunes = RUNES_DB.filter(r => uRunes.includes(r.id));
+  if (availRunes.length === 0) {
+    pal.innerHTML = '<span style="color:var(--muted); font-size:11px;">[ МАЙСТЕР ЩЕ НЕ ВІДКРИВ ВАМ РУНИ ]</span>';
     return;
   }
-  list.forEach(function(r) {
+  availRunes.forEach(r => {
     const btn = document.createElement('button');
     btn.className = 'rune-btn';
     btn.style.borderColor = r.color;
-    btn.innerHTML = '<span class="r-name" style="color:' + r.color + '">' + r.name + '</span><span class="r-cost">' + r.cost + ' м.</span>';
-    btn.onclick = function() { addNode(r.id); };
+    btn.innerHTML = `<span style="color:${r.color};font-weight:bold;font-size:11px;">${r.name}</span><span style="font-size:9px;color:var(--muted)">${r.cost} м.</span>`;
+    btn.onclick = () => addNode(r.id);
     pal.appendChild(btn);
   });
-}
-
-function scanCode() {
-  const inputEl = document.getElementById('codeInput');
-  const val = inputEl.value.trim().toUpperCase();
-  inputEl.value = '';
-  if (!val) return;
-
-  if (val === GM_PASSWORD) {
-    isGM = true;
-    document.getElementById('gmBadge').style.display = 'inline-block';
-    document.getElementById('gmDecoderBtn').style.display = 'inline-block';
-    renderPalette();
-    playTone(880, 'triangle', 0.25, 0.14);
-    showToast('РЕЖИМ МАЙСТРА АКТИВОВАНО!', 'var(--danger)');
-    return;
-  }
-
-  const foundLink = LINKS_DB.find(function(l) { return l.code === val; });
-  if (foundLink) {
-    if (!unlockedLinks.includes(foundLink.id)) {
-      unlockedLinks.push(foundLink.id);
-      try { localStorage.setItem('aether_links', JSON.stringify(unlockedLinks)); } catch (e) {}
-      renderPalette();
-      playTone(720, 'sine', 0.18, 0.12);
-      showToast('ВИЯВЛЕНО КОНТУР: ' + foundLink.name.toUpperCase() + ' (+' + foundLink.cost + ' м.)', foundLink.color);
-    } else {
-      showToast('Контур вже відкрито: ' + foundLink.name);
-    }
-    return;
-  }
-
-  const found = RUNES_DB.find(function(r) { return r.code === val; });
-  if (found) {
-    if (!unlockedIds.includes(found.id)) {
-      unlockedIds.push(found.id);
-      try { localStorage.setItem('aether_unlocked', JSON.stringify(unlockedIds)); } catch (e) {}
-      renderPalette();
-      playTone(660, 'sine', 0.18, 0.12);
-      showToast('ВИЯВЛЕНО ЕЛЕМЕНТ: ' + found.name.toUpperCase() + ' (' + found.cost + ' м.)', found.color);
-    } else {
-      showToast('Елемент вже відкрито: ' + found.name);
-    }
-  } else {
-    playTone(160, 'sawtooth', 0.2, 0.1);
-    showToast('ПОМИЛКА СКАНУВАННЯ: НЕВІДОМИЙ КОД', 'var(--danger)');
-  }
-}
-
-function resetAllProgress() {
-  if (!confirm('Ви дійсно хочете СКИНУТИ ВЕСЬ ПРОГРЕС? Усі вивчені руни та звязки будуть забуті!')) return;
-  if (!confirm('Точно впевнені? Цю дію неможливо скасувати.')) return;
-  unlockedIds = [];
-  unlockedLinks = [];
-  isGM = false;
-  nodes = [];
-  links = [];
-  linkStartNode = null;
-  currentTool = 'move';
-  try {
-    localStorage.removeItem('aether_unlocked');
-    localStorage.removeItem('aether_links');
-  } catch (e) {}
-  document.getElementById('gmBadge').style.display = 'none';
-  document.getElementById('gmDecoderBtn').style.display = 'none';
-  renderPalette();
-  updateStats();
-  playTone(150, 'sawtooth', 0.25, 0.12);
-  showToast('УСІ ДАНІ ТЕРМІНАЛУ СКИНУТО ДО НУЛЯ.', 'var(--danger)');
 }
 
 const canvas = document.getElementById('cadCanvas');
 const ctx = canvas.getContext('2d');
 function resizeCanvas() {
   const wrap = document.getElementById('canvas-wrap');
+  if (!wrap.clientWidth) return;
   canvas.width = wrap.clientWidth;
   canvas.height = wrap.clientHeight;
   if (cam.x === 0 && cam.y === 0) { cam.x = canvas.width / 2; cam.y = canvas.height / 2; }
 }
 window.addEventListener('resize', resizeCanvas);
-resizeCanvas();
 
 function screenToWorld(sx, sy) { return { x: (sx - cam.x) / cam.zoom, y: (sy - cam.y) / cam.zoom }; }
 function zoomBy(f) { cam.zoom = Math.min(2.5, Math.max(0.35, cam.zoom * f)); }
 function resetCam() { cam.x = canvas.width / 2; cam.y = canvas.height / 2; cam.zoom = 1; }
 
 function addNode(runeId) {
-  const spread = (Math.random() - 0.5) * 60;
-  const w = screenToWorld(canvas.width / 2 + spread, canvas.height / 2 + spread);
-  nodes.push({ id: Date.now() + Math.random(), runeId: runeId, x: Math.round(w.x / 20) * 20, y: Math.round(w.y / 20) * 20 });
-  playTone(523.25, 'sine', 0.08, 0.1);
+  const w = screenToWorld(canvas.width / 2 + (Math.random() - 0.5) * 50, canvas.height / 2 + (Math.random() - 0.5) * 50);
+  nodes.push({ id: Date.now() + Math.random(), runeId, x: Math.round(w.x / 20) * 20, y: Math.round(w.y / 20) * 20 });
+  playTone(523.25, 'sine', 0.08, 0.08);
   updateStats();
 }
 
 function updateStats() {
   let mana = 0;
-  nodes.forEach(function(n) { const r = RUNES_DB.find(function(x) { return x.id === n.runeId; }); if (r) mana += r.cost; });
-  links.forEach(function(l) {
-    const lObj = LINKS_DB.find(function(x) { return x.type === l.type; });
-    mana += lObj ? lObj.cost : 3;
-  });
+  nodes.forEach(n => { const r = RUNES_DB.find(x => x.id === n.runeId); if (r) mana += r.cost; });
+  links.forEach(l => { const lObj = LINKS_DB.find(x => x.type === l.type); mana += lObj ? lObj.cost : 3; });
   document.getElementById('manaStat').textContent = mana;
   document.getElementById('nodesStat').textContent = nodes.length;
   document.getElementById('linksStat').textContent = links.length;
+  return mana;
 }
 
 function setTool(tool, btnEl) {
-  document.querySelectorAll('#toolsRow button').forEach(function(b) { b.classList.remove('active'); });
+  document.querySelectorAll('#toolsRow button').forEach(b => b.classList.remove('active'));
   btnEl.classList.add('active');
   currentTool = tool;
   linkStartNode = null;
-  playTone(392, 'sine', 0.05, 0.08);
 }
 
 function clearBoard() {
-  nodes = []; links = []; linkStartNode = null;
-  updateStats();
-  playTone(220, 'triangle', 0.12, 0.1);
+  nodes = []; links = []; linkStartNode = null; updateStats();
 }
 
 function getNodeAt(wx, wy) {
   for (let i = nodes.length - 1; i >= 0; i--) {
-    const r = RUNES_DB.find(function(x) { return x.id === nodes[i].runeId; });
+    const r = RUNES_DB.find(x => x.id === nodes[i].runeId);
     const rad = r ? getNodeRadius(r.cost) : 26;
-    if (Math.hypot(nodes[i].x - wx, nodes[i].y - wy) <= rad + 3) return nodes[i];
+    if (Math.hypot(nodes[i].x - wx, nodes[i].y - wy) <= rad + 4) return nodes[i];
   }
   return null;
 }
@@ -435,26 +1129,26 @@ function handlePointerDown(sx, sy) {
   const hit = getNodeAt(w.x, w.y);
   if (currentTool === 'delete') {
     if (hit) {
-      nodes = nodes.filter(function(n) { return n.id !== hit.id; });
-      links = links.filter(function(l) { return l.from !== hit.id && l.to !== hit.id; });
-      updateStats(); playTone(200, 'sawtooth', 0.08, 0.1);
+      nodes = nodes.filter(n => n.id !== hit.id);
+      links = links.filter(l => l.from !== hit.id && l.to !== hit.id);
+      updateStats();
     }
     return;
   }
-  if (currentTool.indexOf('link') === 0) {
+  if (currentTool.startsWith('link')) {
     const type = parseInt(currentTool.replace('link', ''), 10);
     if (hit) {
-      if (!linkStartNode) { linkStartNode = hit; playTone(520, 'sine', 0.05, 0.09); }
+      if (!linkStartNode) linkStartNode = hit;
       else if (linkStartNode.id !== hit.id) {
-        links = links.filter(function(l) { return !((l.from === linkStartNode.id && l.to === hit.id) || (l.from === hit.id && l.to === linkStartNode.id)); });
-        links.push({ from: linkStartNode.id, to: hit.id, type: type });
-        linkStartNode = null; updateStats(); playTone(659.25, 'triangle', 0.09, 0.11);
-      } else { linkStartNode = null; }
-    } else { linkStartNode = null; }
+        links = links.filter(l => !((l.from === linkStartNode.id && l.to === hit.id) || (l.from === hit.id && l.to === linkStartNode.id)));
+        links.push({ from: linkStartNode.id, to: hit.id, type });
+        linkStartNode = null; updateStats();
+      } else linkStartNode = null;
+    } else linkStartNode = null;
     return;
   }
-  if (hit) { draggingNode = hit; dragOffset.x = w.x - hit.x; dragOffset.y = w.y - hit.y; }
-  else { isPanning = true; panStart.x = sx - cam.x; panStart.y = sy - cam.y; }
+  if (hit) { draggingNode = hit; dragOffset = { x: w.x - hit.x, y: w.y - hit.y }; }
+  else { isPanning = true; panStart = { x: sx - cam.x, y: sy - cam.y }; }
 }
 
 function handlePointerMove(sx, sy) {
@@ -462,261 +1156,92 @@ function handlePointerMove(sx, sy) {
   else if (isPanning) { cam.x = sx - panStart.x; cam.y = sy - panStart.y; }
 }
 
-canvas.addEventListener('mousedown', function(e) { handlePointerDown(e.offsetX, e.offsetY); });
-canvas.addEventListener('mousemove', function(e) { handlePointerMove(e.offsetX, e.offsetY); });
-window.addEventListener('mouseup', function() { draggingNode = null; isPanning = false; });
-canvas.addEventListener('wheel', function(e) {
-  e.preventDefault();
-  const factor = e.deltaY < 0 ? 1.1 : 0.9;
-  const newZoom = Math.min(2.5, Math.max(0.35, cam.zoom * factor));
-  cam.x = e.offsetX - (e.offsetX - cam.x) * (newZoom / cam.zoom);
-  cam.y = e.offsetY - (e.offsetY - cam.y) * (newZoom / cam.zoom);
-  cam.zoom = newZoom;
-}, { passive: false });
-
-canvas.addEventListener('touchstart', function(e) {
+canvas.addEventListener('mousedown', e => handlePointerDown(e.offsetX, e.offsetY));
+canvas.addEventListener('mousemove', e => handlePointerMove(e.offsetX, e.offsetY));
+window.addEventListener('mouseup', () => { draggingNode = null; isPanning = false; });
+canvas.addEventListener('touchstart', e => {
   const rect = canvas.getBoundingClientRect();
   if (e.touches.length === 1) handlePointerDown(e.touches[0].clientX - rect.left, e.touches[0].clientY - rect.top);
-  else if (e.touches.length === 2) {
-    draggingNode = null; isPanning = false;
-    initialPinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-    initialZoom = cam.zoom;
-  }
 }, { passive: false });
-
-canvas.addEventListener('touchmove', function(e) {
+canvas.addEventListener('touchmove', e => {
   e.preventDefault();
   const rect = canvas.getBoundingClientRect();
   if (e.touches.length === 1) handlePointerMove(e.touches[0].clientX - rect.left, e.touches[0].clientY - rect.top);
-  else if (e.touches.length === 2 && initialPinchDist) {
-    const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-    const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
-    const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
-    const newZoom = Math.min(2.5, Math.max(0.35, initialZoom * (dist / initialPinchDist)));
-    cam.x = midX - (midX - cam.x) * (newZoom / cam.zoom);
-    cam.y = midY - (midY - cam.y) * (newZoom / cam.zoom);
-    cam.zoom = newZoom;
-  }
 }, { passive: false });
-canvas.addEventListener('touchend', function() { draggingNode = null; isPanning = false; initialPinchDist = null; });
+canvas.addEventListener('touchend', () => { draggingNode = null; isPanning = false; });
 
 function draw() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.save();
-  ctx.translate(cam.x, cam.y);
-  ctx.scale(cam.zoom, cam.zoom);
+  if (canvas.width > 0) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    ctx.translate(cam.x, cam.y);
+    ctx.scale(cam.zoom, cam.zoom);
 
-  const gridSize = 40;
-  const left = -cam.x / cam.zoom, top = -cam.y / cam.zoom;
-  const right = (canvas.width - cam.x) / cam.zoom, bottom = (canvas.height - cam.y) / cam.zoom;
-  ctx.fillStyle = '#1b273d';
-  for (let x = Math.floor(left / gridSize) * gridSize; x < right; x += gridSize) {
-    for (let y = Math.floor(top / gridSize) * gridSize; y < bottom; y += gridSize) ctx.fillRect(x - 1, y - 1, 2, 2);
-  }
-  ctx.strokeStyle = '#1e2c45'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(-25, 0); ctx.lineTo(25, 0); ctx.moveTo(0, -25); ctx.lineTo(0, 25); ctx.stroke();
-
-  links.forEach(function(l) {
-    const n1 = nodes.find(function(n) { return n.id === l.from; });
-    const n2 = nodes.find(function(n) { return n.id === l.to; });
-    if (!n1 || !n2) return;
-    const dx = n2.x - n1.x, dy = n2.y - n1.y, len = Math.hypot(dx, dy) || 1;
-    const nx = -dy / len, ny = dx / len;
-    const lObj = LINKS_DB.find(function(x) { return x.type === l.type; });
-    ctx.strokeStyle = lObj ? lObj.color : '#00f0ff';
-    ctx.lineWidth = 2;
-    const offsets = l.type === 1 ? [0] : (l.type === 2 ? [-4, 4] : (l.type === 3 ? [-6, 0, 6] : [-7, -2.5, 2.5, 7]));
-    offsets.forEach(function(off) {
-      ctx.beginPath(); ctx.moveTo(n1.x + nx * off, n1.y + ny * off); ctx.lineTo(n2.x + nx * off, n2.y + ny * off); ctx.stroke();
+    links.forEach(l => {
+      const n1 = nodes.find(n => n.id === l.from), n2 = nodes.find(n => n.id === l.to);
+      if (!n1 || !n2) return;
+      const dx = n2.x - n1.x, dy = n2.y - n1.y, len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      const lObj = LINKS_DB.find(x => x.type === l.type);
+      ctx.strokeStyle = lObj ? lObj.color : '#00f0ff';
+      ctx.lineWidth = 2;
+      const offsets = l.type === 1 ? [0] : (l.type === 2 ? [-4, 4] : (l.type === 3 ? [-6, 0, 6] : [-7, -2.5, 2.5, 7]));
+      offsets.forEach(off => {
+        ctx.beginPath(); ctx.moveTo(n1.x + nx * off, n1.y + ny * off); ctx.lineTo(n2.x + nx * off, n2.y + ny * off); ctx.stroke();
+      });
     });
-  });
 
-  nodes.forEach(function(n) {
-    const r = RUNES_DB.find(function(x) { return x.id === n.runeId; });
-    if (!r) return;
-    const rad = getNodeRadius(r.cost);
-    ctx.beginPath(); ctx.arc(n.x, n.y, rad, 0, Math.PI * 2);
-    ctx.fillStyle = '#0c121d'; ctx.fill();
-    ctx.lineWidth = (linkStartNode && linkStartNode.id === n.id) ? 4 : 2.5;
-    ctx.strokeStyle = (linkStartNode && linkStartNode.id === n.id) ? '#ffffff' : r.color;
-    ctx.stroke();
+    nodes.forEach(n => {
+      const r = RUNES_DB.find(x => x.id === n.runeId);
+      if (!r) return;
+      const rad = getNodeRadius(r.cost);
+      ctx.beginPath(); ctx.arc(n.x, n.y, rad, 0, Math.PI * 2);
+      ctx.fillStyle = '#0c121d'; ctx.fill();
+      ctx.lineWidth = (linkStartNode && linkStartNode.id === n.id) ? 4 : 2.5;
+      ctx.strokeStyle = (linkStartNode && linkStartNode.id === n.id) ? '#ffffff' : r.color;
+      ctx.stroke();
 
-    const fontSize = rad <= 20 ? 9 : (rad <= 28 ? 11 : (rad <= 35 ? 12 : 13));
-    ctx.fillStyle = r.color;
-    ctx.font = 'bold ' + fontSize + 'px monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(r.name, n.x, n.y);
-  });
-  ctx.restore();
+      ctx.fillStyle = r.color;
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(r.name, n.x, n.y);
+    });
+    ctx.restore();
+  }
   requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
 
-function openModal(id) { document.getElementById(id).classList.add('open'); }
-function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+async function sendSpellToGM() {
+  if (nodes.length === 0) return showToast('Полотно порожнє!', 'var(--warn)');
+  const mana = updateStats();
+  const runeNames = nodes.map(n => RUNES_DB.find(r => r.id === n.runeId)?.name).join(' + ');
+  const sender = currentUser === 'GM' ? 'Майстер' : playerData.charName;
 
-function buildPayloadCode() {
-  const payload = {
-    n: nodes.map(function(n, idx) { return { i: idx, r: n.runeId, x: Math.round(n.x), y: Math.round(n.y) }; }),
-    l: links.map(function(l) { return { a: nodes.findIndex(function(n) { return n.id === l.from; }), b: nodes.findIndex(function(n) { return n.id === l.to; }), t: l.type }; })
-  };
-  return 'AE2:' + btoa(JSON.stringify(payload));
-}
-
-function copyFormula() {
-  if (nodes.length === 0) { showToast('Полотно порожнє!', 'var(--warn)'); return; }
-  const encoded = buildPayloadCode();
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(encoded).then(function() { showToast('КОД СКОПІЙОВАНО!'); }).catch(function() { prompt('Скопіюйте код:', encoded); });
-  } else { prompt('Скопіюйте код:', encoded); }
-}
-
-function openGMDecoder() {
-  const input = document.getElementById('gmPasteInput');
-  if (!input.value.trim() && nodes.length > 0) {
-    input.value = buildPayloadCode();
-    decodeFormula();
-  }
-  openModal('gmModal');
-}
-
-function syncFromCanvas() {
-  const input = document.getElementById('gmPasteInput');
-  if (nodes.length === 0) {
-    showToast('На полотні немає рун!', 'var(--warn)');
-    return;
-  }
-  input.value = buildPayloadCode();
-  decodeFormula();
-  playTone(740, 'sine', 0.1, 0.1);
-}
-
-function clearGMInput() {
-  document.getElementById('gmPasteInput').value = '';
-  document.getElementById('gmReport').innerHTML = 'Очікування коду...';
-}
-
-function decodeFormula() {
-  const raw = document.getElementById('gmPasteInput').value.trim();
-  const rep = document.getElementById('gmReport');
-  if (raw.indexOf('AE2:') !== 0) { rep.innerHTML = '<span style="color:var(--danger)">Невірний код!</span>'; return; }
-  try {
-    const data = JSON.parse(atob(raw.slice(4)));
-    nodes = data.n.map(function(item, idx) { return { id: 1000 + idx, runeId: item.r, x: item.x, y: item.y }; });
-    links = data.l.map(function(item) { return { from: 1000 + item.a, to: 1000 + item.b, type: item.t }; });
-    updateStats();
-    const mana = parseInt(document.getElementById('manaStat').textContent, 10);
-    const warnings = [];
-    let unstableCount = 0;
-
-    const counts = {};
-    nodes.forEach(function(n) { counts[n.runeId] = (counts[n.runeId] || 0) + 1; });
-
-    const summary = [];
-    Object.keys(counts).forEach(function(id) {
-      const r = RUNES_DB.find(function(x) { return x.id === id; });
-      const c = counts[id];
-      if (!r) return;
-      if (id === 'fire') summary.push('Вогонь x' + c + ': ' + c + 'd6 вогняного урону');
-      else if (id === 'water') summary.push('Вода x' + c + ': ' + c + 'd4 гідроудару');
-      else if (id === 'earth') summary.push('Земля x' + c + ': ' + c + 'd6 дроблення');
-      else if (id === 'elec') summary.push('Електро x' + c + ': ' + c + 'd8 блискавки');
-      else if (id === 'metal') summary.push('Метал x' + c + ': ' + c + 'd8 пробиття броні');
-      else if (id === 'acid') summary.push('Кислота x' + c + ': ' + c + 'd8 розїдання');
-      else if (id === 'sound') summary.push('Звук x' + c + ': ' + c + 'd6 звуку (хвиля ' + (c * 15) + ' фт.)');
-      else if (id === 'vect') summary.push('Модифікатор: Дальність +' + (c * 50) + ' фт. (спрямований постріл)');
-      else if (id === 'air') summary.push('Модифікатор: Радіус зони +' + (c * 10) + ' фт.');
-      else if (id === 'press') summary.push('Модифікатор: Відштовхування на ' + (c * 10) + ' фт.');
-      else if (id === 'flow') summary.push('Модифікатор: Прискорення на ' + (c * 10) + ' фт.');
-      else if (id === 'light') summary.push('Модифікатор: Спалах у радіусі ' + (c * 15) + ' фт.');
-      else if (id === 'shad') summary.push('Модифікатор: Темрява в радіусі ' + (c * 10) + ' фт.');
-      else if (id === 'smoke') summary.push('Модифікатор: Димова завіса ' + (c * 10) + ' фт.');
-      else if (id === 'dust') summary.push('Модифікатор: Пилова хмара ' + (c * 5) + ' фт.');
-      else if (id === 'magn') summary.push('Модифікатор: Притягнення на ' + (c * 15) + ' фт.');
-      else if (id === 'void') summary.push('АНОМАЛІЯ ВОЙД x' + c + ': ' + (c * 3) + 'd10 анігіляції');
-      else if (id === 'grav') summary.push('АНОМАЛІЯ ГРАВІТАЦІЯ x' + c + ': ' + (c * 4) + 'd10 (радіус ' + (c * 30) + ' фт.)');
-      else if (id === 'space') summary.push('АНОМАЛІЯ ПРОСТІР x' + c + ': Викривлення дистанції (' + (c * 60) + ' фт.)');
-      else summary.push(r.name + ' x' + c + ': ' + r.dmg);
-    });
-
-    if (nodes.length > 1) nodes.forEach(function(n) { if (!links.some(function(l) { return l.from === n.id || l.to === n.id; })) warnings.push('Є непідключені руни (витік ефіру)!'); });
-
-    links.forEach(function(l) {
-      const r1 = RUNES_DB.find(function(x) { return x.id === nodes.find(function(n) { return n.id === l.from; }).runeId; });
-      const r2 = RUNES_DB.find(function(x) { return x.id === nodes.find(function(n) { return n.id === l.to; }).runeId; });
-
-      let reqLink = 3;
-      let reason = '';
-
-      if (r1.group === 'secret' || r2.group === 'secret') {
-        reqLink = 4;
-        reason = 'Секретна руна потребує Сингуляр (4)';
-      } else if ((r1.opp && r1.opp === r2.id) || (r2.opp && r2.opp === r1.id)) {
-        reqLink = 4;
-        reason = 'Протилежні елементи потребують Сингуляр (4) або проміжний каталізатор';
-      } else if (r1.id === r2.id) {
-        reqLink = 1;
-        reason = 'Однакові руни потребують мінімум Звязок 1';
-      } else if (r1.family === r2.family) {
-        reqLink = 2;
-        reason = 'Споріднені руни потребують мінімум Звязок 2';
-      } else {
-        reqLink = 3;
-        reason = 'Різні стихії потребують мінімум Звязок 3';
-      }
-
-      if (l.type < reqLink) {
-        warnings.push('НЕСТАБІЛЬНИЙ КОНТУР: ' + r1.name + ' + ' + r2.name + ' (' + reason + ', поставлено ' + l.type + ').');
-        unstableCount += (reqLink === 4 ? 2 : 1);
-      }
-    });
-
-    const dc = 8 + Math.floor(mana / 15) + unstableCount * 4;
-    rep.innerHTML = '<div>Статус: ' + (unstableCount === 0 && !warnings.length ? '<b style="color:var(--ok)">СТАБІЛЬНА МОЛЕКУЛА</b>' : '<b style="color:var(--danger)">НЕСТАБІЛЬНА / ВИБУХОНЕБЕЗПЕЧНА (+' + (unstableCount * 4) + ' КС)</b>') + '</div>' +
-      '<div>Вартість: <b>' + mana + ' мани</b> | КС контролю: <b>' + dc + '</b></div>' +
-      '<div style="margin-top:6px;"><b>Розрахунковий ефект:</b><br>• ' + (summary.join('<br>• ') || 'немає') + '</div>' +
-      (warnings.length ? '<div style="color:var(--warn);margin-top:6px;">' + warnings.join('<br>') + '</div>' : '');
-  } catch (e) { rep.innerHTML = '<span style="color:var(--danger)">Помилка коду.</span>'; }
-}
-
-function openBlueprints() {
-  const listEl = document.getElementById('savedList');
-  let saved = []; try { saved = JSON.parse(localStorage.getItem('aether_blueprints') || '[]'); } catch (e) {}
-  listEl.innerHTML = saved.length ? '' : '<span style="color:var(--muted)">Немає збережених сувоїв.</span>';
-  saved.forEach(function(item, idx) {
-    const row = document.createElement('div'); row.className = 'saved-item';
-    row.innerHTML = '<span><b>' + item.name + '</b> (' + item.nodes.length + ')</span><div style="display:flex;gap:4px;"><button class="primary" onclick="loadBlueprint(' + idx + ')">ЗАВАНТАЖИТИ</button><button class="danger" onclick="deleteBlueprint(' + idx + ')">X</button></div>';
-    listEl.appendChild(row);
+  await pushLog('spell', `🔮 <b>${sender}</b> зібрав формулу: [${runeNames}] — Витрата: <b>${mana} мани</b>`, {
+    spellData: { nodes, links }
   });
-  openModal('blueprintsModal');
+  showToast('Формулу передано Майстру!', 'var(--ok)');
 }
 
-function saveBlueprint() {
-  const name = document.getElementById('saveNameInput').value.trim();
-  if (!name || !nodes.length) return;
-  let saved = []; try { saved = JSON.parse(localStorage.getItem('aether_blueprints') || '[]'); } catch (e) {}
-  saved.push({ name: name, nodes: nodes, links: links });
-  try { localStorage.setItem('aether_blueprints', JSON.stringify(saved)); } catch (e) {}
-  document.getElementById('saveNameInput').value = '';
-  openBlueprints(); showToast('Збережено!');
-}
-
-function loadBlueprint(idx) {
-  let saved = []; try { saved = JSON.parse(localStorage.getItem('aether_blueprints') || '[]'); } catch (e) {}
-  if (saved[idx]) { nodes = saved[idx].nodes; links = saved[idx].links; updateStats(); closeModal('blueprintsModal'); }
-}
-
-function deleteBlueprint(idx) {
-  let saved = []; try { saved = JSON.parse(localStorage.getItem('aether_blueprints') || '[]'); } catch (e) {}
-  saved.splice(idx, 1);
-  try { localStorage.setItem('aether_blueprints', JSON.stringify(saved)); } catch (e) {}
-  openBlueprints();
-}
-
-renderPalette();
-document.getElementById('sysStatus').textContent = 'СИСТЕМА: ОК';
-document.getElementById('sysStatus').style.color = 'var(--ok)';
+// ==========================================
+// 8. АВТОВХІД ПРИ ОНОВЛЕННІ СТОРІНКИ
+// ==========================================
+window.addEventListener('DOMContentLoaded', async () => {
+  const saved = localStorage.getItem('nri_session');
+  if (!saved || !db) return;
+  try {
+    const sess = JSON.parse(saved);
+    if (sess.role === 'gm') {
+      startGmSession();
+    } else if (sess.role === 'player' && sess.nick) {
+      const snap = await db.ref('users/' + sess.nick).once('value');
+      if (snap.exists() && snap.val().passHash === sess.passHash) {
+        startPlayerSession(sess.nick);
+      }
+    }
+  } catch (e) {}
+});
 </script>
 </body>
 </html>
